@@ -35,7 +35,8 @@ public/
   index.html (+ index.js, home.css)    front page: the Play button goes to matchmaking (or login)
   login / matchmaking / lobby / game   .html .css .js each
   start.html (+ .css .js)              front page before a game: rules, who starts, time per player.
-                                       start.html = local game, ?mode=create = new room, ?mode=join&code=X = join a room
+                                       start.html = local game, ?mode=room&match=ID = the online room lobby
+                                       (same page + side panel with the room code and the players)
   local.html + local.js                two players on one computer (opened from start.html)
   winner.js + winner.css               the win popup with confetti (local.js and game.js)
   (local game) chess clock: time per player is chosen on start.html (2/5/10/15/30 min), logic is in local.js
@@ -46,8 +47,13 @@ public/
 ```
 
 Page flow: front page -> login -> matchmaking -> lobby -> game. Every page has a Back button top left.
-Rooms: matchmaking -> Create a room -> start.html?mode=create (rules, who starts: me / my opponent / random, time)
--> lobby -> game. Join: type the code -> start.html?mode=join&code=X (rules + the host's settings) -> Join -> lobby -> game.
+Rooms: matchmaking -> Create a room makes the room at once -> start.html?mode=room&match=ID is the LOBBY:
+the rules, who starts, time per player, and a side panel with the room code and the players (host + guest).
+Join: type the code -> the same lobby. The page asks the server twice a second, so both see the same thing live.
+The HOST can change the settings and press Start game (when the guest is there). The GUEST sees every change,
+but all choices and the Start button are locked; the server refuses settings/start from anybody but the host.
+Colours are handed out when the host presses Start (who starts = Black, Random is picked then).
+If the host leaves the lobby the room closes; if the guest leaves, the seat is free again.
 Quick match uses the defaults (10 min, the first player is Black).
 Online games have the same chess clock as the local game. The SERVER keeps the time (game.js only counts down
 between polls so it looks smooth). When a clock reaches zero the other player wins (`endReason: 'time'`).
@@ -68,9 +74,10 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | /api/logout | | { ok: true } |
 | GET | /api/me | | { user } or 401 |
 | POST | /api/matchmaking/find | | { matchId, status } (waiting or playing) |
-| POST | /api/match | { minutes, starter } (2/5/10/15/30, host/guest/random) | { matchId, code } (new room) |
-| GET | /api/room?code=X | | { room: { code, host, minutes, starter, yourColor, mine, matchId } } (look, do not join) |
-| POST | /api/match/join | { code } | { matchId } |
+| POST | /api/match | { minutes, starter } (optional starting settings) | { matchId, code } (new room) |
+| POST | /api/match/:id/settings | { minutes, starter } (host only, in the lobby) | { match } |
+| POST | /api/match/:id/start | (host only, guest must be there) | { match } |
+| POST | /api/match/join | { code } | { matchId, room } |
 | GET | /api/match/:id/state | | { match } |
 | POST | /api/match/:id/move | { row, col } | { match } |
 | POST | /api/match/:id/restart | | { match } |
@@ -80,7 +87,7 @@ The match object has what the spec lists (`status`, `board`, `turn`, `moves`,
 `winner`, `players`, `myRestartAccepted`, `otherRestartAccepted`) plus a few
 extras the page needs: `id`, `code`, `myColor`, `lastMove`, `winningLine`,
 `endReason` (`five`, `draw`, `left` or `time`), `opponentLeft`, `clock` ({ black, white } ms left),
-`minutes`, `starter` and `host`.
+`minutes`, `starter` (host/guest/random), `startedWithRandom`, `room`, `host`, `guest` and `isHost`.
 
 ## Rules (all checked in server/rules.js)
 

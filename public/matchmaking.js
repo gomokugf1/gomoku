@@ -1,6 +1,6 @@
 // matchmaking.js: quick match, create a room, join a room by code.
-// Create and join go through the front page (start.html?mode=create / ?mode=join&code=X) first.
-// All of them end in lobby.html?match=<id>.
+// Rooms (create / join by code) go to the room lobby: start.html?mode=room&match=<id>.
+// Quick match goes to lobby.html?match=<id>.
 
 var findBtn = document.getElementById('find');
 var createBtn = document.getElementById('create');
@@ -33,22 +33,32 @@ function run(method, url, body) {
 
 findBtn.onclick = function () { run('POST', '/api/matchmaking/find'); };
 
-// Create a room: first the front page (rules, who starts, time). It makes the room.
-createBtn.onclick = function () { window.location.href = 'start.html?mode=create'; };
+// Create a room: the room is made at once and you go to its lobby (the front page with the rules).
+// The host's last settings are the starting point; they can still be changed in the lobby.
+function toRoom(matchId) {
+  window.location.href = 'start.html?mode=room&match=' + encodeURIComponent(matchId);
+}
 
-// Join a room: check the code here, then the front page shows the rules and the room's settings.
+createBtn.onclick = function () {
+  var last = {};
+  try { last = JSON.parse(sessionStorage.getItem('gomokuRoomSetup') || '{}') || {}; } catch (e) {}
+  var starter = { p1: 'host', p2: 'guest', random: 'random' }[last.choice];
+  showError('');
+  setBusy(true);
+  api('POST', '/api/match', { minutes: last.minutes, starter: starter }).then(function (data) {
+    toRoom(data.matchId);
+  }).catch(function (e) { showError(e.message); setBusy(false); });
+};
+
+// Join a room: into the same lobby as the host (a quick match code goes to the old lobby).
 function joinRoom() {
   var code = codeInput.value.trim().toUpperCase();
   if (!code) { showError('Enter a room code first.'); return; }
   showError('');
   setBusy(true);
-  api('GET', '/api/room?code=' + encodeURIComponent(code)).then(function (data) {
-    if (data.room.mine) { toLobby(data.room); return; }   // your own room
-    window.location.href = 'start.html?mode=join&code=' + encodeURIComponent(code);
-  }).catch(function (e) {
-    showError(e.message);
-    setBusy(false);
-  });
+  api('POST', '/api/match/join', { code: code }).then(function (data) {
+    if (data.room) toRoom(data.matchId); else toLobby(data);
+  }).catch(function (e) { showError(e.message); setBusy(false); });
 }
 joinBtn.onclick = joinRoom;
 codeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(); });

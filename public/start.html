@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <!-- start.html: the front page before a game. Shows the rules, then:
-       start.html                  local game: both names, who starts, time -> local.html
-       start.html?mode=create      online room: who starts, time -> creates the room -> lobby.html
-       start.html?mode=join&code=X online room: shows the room's settings -> joins -> lobby.html
-     start.js does all three. -->
+       start.html                    local game: both names, who starts, time -> local.html
+       start.html?mode=room&match=ID online room LOBBY: the same page plus a side panel with the players.
+                                     The host changes the settings and presses Start; the guest sees
+                                     everything live but cannot change anything. -> game.html
+     start.js does both. -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -23,6 +24,7 @@
 
   <a href="matchmaking.html" class="back-link">&larr; Matchmaking</a>
 
+  <div class="start-layout">
   <main class="card start-card">
     <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
     <h1>Five in a Row</h1>
@@ -70,6 +72,9 @@
           <input id="name2" type="text" maxlength="20" placeholder="Enter name">
         </div>
       </div>
+
+      <!-- room lobby, guest only: why everything is locked -->
+      <p id="locked-note" class="locked-note" hidden>&#128274; Only the host can change the settings and start the game. You see every change live.</p>
 
       <h2>Who starts?</h2>
       <p class="note">The player who starts plays <strong>Black</strong>.</p>
@@ -131,23 +136,26 @@
       <button type="button" id="back" class="ghost wide">Back to matchmaking</button>
     </form>
 
-    <!-- 2b. JOIN A ROOM: the settings the host picked (read only) -->
-    <form id="join" class="panel" autocomplete="off" hidden>
-      <h2>Room <span id="join-code" class="room-code-small"></span></h2>
-      <p id="join-loading" class="note">Loading the room&hellip;</p>
-      <dl class="room-facts" id="join-facts" hidden>
-        <div><dt>Host</dt><dd id="join-host"></dd></div>
-        <div><dt>You play</dt><dd id="join-color"></dd></div>
-        <div><dt>Who starts</dt><dd id="join-starter"></dd></div>
-        <div><dt>Time per player</dt><dd id="join-time"></dd></div>
-      </dl>
-
-      <p id="join-error" class="note error" role="alert"></p>
-
-      <button type="submit" class="primary" id="join-btn" disabled>Join game</button>
-      <button type="button" id="join-back" class="ghost wide">Back to matchmaking</button>
-    </form>
   </main>
+
+  <!-- ROOM LOBBY: room code and the players in the room (start.js fills it) -->
+  <aside id="room-side" class="card room-side" hidden aria-label="Room">
+    <h2>Room</h2>
+    <div class="room-code-box">
+      <span class="room-code-label">Code</span>
+      <strong id="room-code" class="room-code-big"></strong>
+      <button type="button" id="copy-code" class="ghost small" hidden>Copy</button>
+    </div>
+    <p class="note">Give this code to your friend. They type it under <em>Join room</em>.</p>
+
+    <h2>Players <span id="player-count" class="count"></span></h2>
+    <ul id="player-list" class="player-list"></ul>
+
+    <p id="room-status" class="room-status" role="status"></p>
+
+    <button type="button" id="leave-room" class="ghost wide">Leave room</button>
+  </aside>
+  </div>
 
   <script src="api.js"></script>
   <script src="session.js"></script>

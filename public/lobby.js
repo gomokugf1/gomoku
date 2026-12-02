@@ -51,6 +51,11 @@ function poll() {
   if (polling) return;
   polling = true;
   api('GET', '/api/match/' + encodeURIComponent(matchId) + '/state').then(function (data) {
+    if (data.match.room && data.match.status === 'waiting') {   // rooms wait on the front page
+      clearInterval(timer);
+      window.location.replace('start.html?mode=room&match=' + encodeURIComponent(matchId));
+      return;
+    }
     render(data.match);
     if (data.match.status !== 'waiting') { clearInterval(timer); toGame(); }
   }).catch(function (e) {

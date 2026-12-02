@@ -144,7 +144,7 @@
     });
     if (m.players.black) {
       starterNote.textContent = (m.myColor === 'black' ? 'You start' : playerName(m, 'black') + ' starts') +
-        (m.starter === 'random' ? ' (picked at random)' : '') + ' \u00b7 ' + m.minutes + ' min per player.';
+        (m.startedWithRandom ? ' (picked at random)' : '') + ' \u00b7 ' + m.minutes + ' min per player.';
     }
   }
 
