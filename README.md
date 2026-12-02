@@ -34,7 +34,8 @@ server/
 public/
   index.html (+ index.js, home.css)    front page: the Play button goes to matchmaking (or login)
   login / matchmaking / lobby / game   .html .css .js each
-  start.html (+ .css .js)              front page of the local game: rules, two names, who starts
+  start.html (+ .css .js)              front page before a game: rules, who starts, time per player.
+                                       start.html = local game, ?mode=create = new room, ?mode=join&code=X = join a room
   local.html + local.js                two players on one computer (opened from start.html)
   winner.js + winner.css               the win popup with confetti (local.js and game.js)
   (local game) chess clock: time per player is chosen on start.html (2/5/10/15/30 min), logic is in local.js
@@ -45,6 +46,11 @@ public/
 ```
 
 Page flow: front page -> login -> matchmaking -> lobby -> game. Every page has a Back button top left.
+Rooms: matchmaking -> Create a room -> start.html?mode=create (rules, who starts: me / my opponent / random, time)
+-> lobby -> game. Join: type the code -> start.html?mode=join&code=X (rules + the host's settings) -> Join -> lobby -> game.
+Quick match uses the defaults (10 min, the first player is Black).
+Online games have the same chess clock as the local game. The SERVER keeps the time (game.js only counts down
+between polls so it looks smooth). When a clock reaches zero the other player wins (`endReason: 'time'`).
 Local game: login -> matchmaking -> start (rules, names, who starts) -> local.
 start.js saves the setup in `sessionStorage` (`gomokuLocalSetup`); local.js sends you back to start.html if it is missing.
 The player who starts plays Black. "Random" is a 50/50 pick made once when you press Start. Leaving or finishing a game
@@ -62,7 +68,8 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | /api/logout | | { ok: true } |
 | GET | /api/me | | { user } or 401 |
 | POST | /api/matchmaking/find | | { matchId, status } (waiting or playing) |
-| POST | /api/match | | { matchId, code } (new room) |
+| POST | /api/match | { minutes, starter } (2/5/10/15/30, host/guest/random) | { matchId, code } (new room) |
+| GET | /api/room?code=X | | { room: { code, host, minutes, starter, yourColor, mine, matchId } } (look, do not join) |
 | POST | /api/match/join | { code } | { matchId } |
 | GET | /api/match/:id/state | | { match } |
 | POST | /api/match/:id/move | { row, col } | { match } |
@@ -72,14 +79,15 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 The match object has what the spec lists (`status`, `board`, `turn`, `moves`,
 `winner`, `players`, `myRestartAccepted`, `otherRestartAccepted`) plus a few
 extras the page needs: `id`, `code`, `myColor`, `lastMove`, `winningLine`,
-`endReason` (`five`, `draw` or `left`) and `opponentLeft`.
+`endReason` (`five`, `draw`, `left` or `time`), `opponentLeft`, `clock` ({ black, white } ms left),
+`minutes`, `starter` and `host`.
 
 ## Rules (all checked in server/rules.js)
 
 19x19 board, Black starts, a move needs status `playing`, your turn, a square
 on the board and empty. Five **or more** in a row wins. A full board is a draw.
-Restart needs both players to press it. If a player leaves during a game the
-other player wins.
+Restart needs both players to press it (same colours, both clocks full again). If a player leaves during a game the
+other player wins. If a player's clock reaches zero the other player wins.
 
 ## Accounts
 

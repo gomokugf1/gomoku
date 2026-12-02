@@ -1,4 +1,6 @@
-/* start.css: front page of the local game (rules + player setup) */
+/* start.css: front page before a game (rules + setup), local game and online rooms */
+
+[hidden] { display: none !important; }
 
 .start-card {
   max-width: 620px;
@@ -151,3 +153,46 @@ input:focus-visible { outline: 2px solid #e2a84b; outline-offset: 1px; }
 .choices.times { grid-template-columns: repeat(5, 1fr); }
 .choices.times .choice-box { min-height: 70px; flex-direction: column; justify-content: center; padding: 8px 4px; gap: 0; }
 .choices.times .choice-name { font-size: 24px; }
+
+/* ---- online room: join panel ---- */
+.room-code-small { color: #f0b95b; letter-spacing: 3px; }
+
+.room-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.room-facts div {
+  padding: 10px 12px;
+  background: #2b1d13;
+  border: 2px solid #5a3a1a;
+  border-radius: 10px;
+}
+
+.room-facts dt { font-size: 12px; color: #cfc0a9; }
+.room-facts dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#join .primary {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  background: #e2a84b;
+  color: #2b2118;
+}
+#join .primary:hover:not(:disabled) { background: #f0b95b; }
+#join-error { min-height: 20px; margin: 10px 0 0; }
+
+@media (max-width: 480px) {
+  .room-facts { grid-template-columns: 1fr; }
+}

@@ -23,7 +23,18 @@
 
   <h1>Five in a Row</h1>
 
-  <div id="players" class="players"></div>
+  <!-- both players with their chess clocks (filled in by game.js) -->
+  <div id="players" class="players">
+    <div class="clock" id="clock-box-black">
+      <span class="chip-stone black"></span>
+      <span class="clock-info"><span class="clock-name" id="name-black"></span><span class="clock-time" id="clock-black">&ndash;:&ndash;&ndash;</span></span>
+    </div>
+    <div class="clock" id="clock-box-white">
+      <span class="chip-stone white"></span>
+      <span class="clock-info"><span class="clock-name" id="name-white"></span><span class="clock-time" id="clock-white">&ndash;:&ndash;&ndash;</span></span>
+    </div>
+  </div>
+  <p id="starter-note" class="note"></p>
 
   <!-- whose turn it is (stone + text) -->
   <div id="turn-bar">

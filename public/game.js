@@ -14,7 +14,6 @@
   var turnBar = document.getElementById('turn-bar');
   var turnStone = document.getElementById('turn-stone');
   var turnText = document.getElementById('turn-text');
-  var playersEl = document.getElementById('players');
   var restartBtn = document.getElementById('restart');
   var restartStatusEl = document.getElementById('restart-status');
   var leaveBtn = document.getElementById('leave');
@@ -30,6 +29,9 @@
   var leaveTimer = null;
   var popupShown = false; // the win popup is shown once per finished game
   var connLost = false;   // the last poll failed (so we can clear the message when it works again)
+  var stateAt = 0;        // when we got `state` (the clock keeps counting from there between polls)
+  var clockTimer = null;
+  var starterNote = document.getElementById('starter-note');
 
   // ---------- MESSAGES ----------
 
@@ -128,17 +130,47 @@
 
   // ---------- TEXTS ----------
 
+  function playerName(m, color) {
+    var seat = m.players[color];
+    return seat ? seat.username : colorName(color);
+  }
+
   function renderPlayers(m) {
-    playersEl.innerHTML = '';
     ['black', 'white'].forEach(function (color) {
-      var seat = document.createElement('div');
-      seat.className = 'seat ' + color;
-      var name = document.createElement('span');
-      var who = m.players[color] ? m.players[color].username : null;
-      name.textContent = colorName(color) + ': ' + (who || '(nobody yet)') + (m.myColor === color ? ' (you)' : '');
-      if (m.myColor === color) name.className = 'seat-me';
-      seat.appendChild(name);
-      playersEl.appendChild(seat);
+      var who = m.players[color] ? m.players[color].username : '(nobody yet)';
+      var el = document.getElementById('name-' + color);
+      el.textContent = who + ' (' + colorName(color) + ')' + (m.myColor === color ? ' \u00b7 you' : '');
+      el.classList.toggle('seat-me', m.myColor === color);
+    });
+    if (m.players.black) {
+      starterNote.textContent = (m.myColor === 'black' ? 'You start' : playerName(m, 'black') + ' starts') +
+        (m.starter === 'random' ? ' (picked at random)' : '') + ' \u00b7 ' + m.minutes + ' min per player.';
+    }
+  }
+
+  // ---------- THE CLOCK (like a chess clock) ----------
+  // The server keeps the time. Between two polls we count down here so it looks smooth.
+
+  function formatTime(ms) {
+    var s = Math.max(0, ms) / 1000;
+    if (s < 10) return '0:0' + s.toFixed(1);          // last 10 seconds: 0:07.3
+    var whole = Math.ceil(s);
+    var m = Math.floor(whole / 60);
+    var sec = whole % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function renderClocks() {
+    if (!state || !state.clock) return;
+    var running = state.status === 'playing' ? state.turn : null;
+    ['black', 'white'].forEach(function (color) {
+      var ms = state.clock[color];
+      if (color === running) ms -= Date.now() - stateAt;
+      var box = document.getElementById('clock-box-' + color);
+      document.getElementById('clock-' + color).textContent = formatTime(ms);
+      box.classList.toggle('active', color === running);
+      box.classList.toggle('low', ms > 0 && ms < 30000);
+      box.classList.toggle('flagged', ms <= 0 && state.status !== 'waiting');
     });
   }
 
@@ -151,14 +183,15 @@
       turnText.textContent = 'Waiting for the other player…';
     } else if (m.status === 'finished') {
       if (m.winner) {
-        turnText.textContent = colorName(m.winner) + ' wins! 🎉' + (m.winner === m.myColor ? ' (you)' : '');
+        turnText.textContent = playerName(m, m.winner) + (m.endReason === 'time' ? ' wins on time! ⏱' : ' wins! 🎉') +
+          (m.winner === m.myColor ? ' (you)' : '');
       } else {
         turnText.textContent = "It's a draw!";
       }
     } else {
       turnText.textContent = mine
-        ? colorName(m.turn) + "'s turn - your turn!"
-        : colorName(m.turn) + "'s turn";
+        ? 'Your turn! (' + colorName(m.turn) + ')'
+        : playerName(m, m.turn) + "'s turn (" + colorName(m.turn) + ')';
     }
   }
 
@@ -166,6 +199,8 @@
     if (m.status !== 'finished') return;
     if (m.opponentLeft) {
       showMessage(m.endReason === 'left' ? 'Your opponent left the match. You win!' : 'Your opponent has left the match.');
+    } else if (m.endReason === 'time') {
+      showMessage(m.winner === m.myColor ? 'Your opponent ran out of time. You win!' : 'You ran out of time.');
     } else if (m.endReason === 'draw') {
       showMessage('The board is full. Nobody wins.');
     } else if (m.winner) {
@@ -194,12 +229,14 @@
   function applyState(m) {
     var wasFinished = state && state.status === 'finished';
     state = m;
+    stateAt = Date.now();
     drawBoard(m);
     renderPlayers(m);
     renderTurn(m);
     renderRestart(m);
     if (m.status === 'finished') renderResult(m);
     else if (wasFinished || messageEl.className !== 'error') showMessage('');
+    renderClocks();
     maybeShowWinPopup(m);
   }
 
@@ -211,16 +248,20 @@
     }
     if (popupShown) return;
     popupShown = true;
-    var seat = m.players[m.winner];
-    var name = seat ? seat.username : colorName(m.winner);
+    var name = playerName(m, m.winner);
+    var loser = playerName(m, m.winner === 'black' ? 'white' : 'black');
+    var sub = null;
+    if (m.endReason === 'time') sub = loser + ' ran out of time, so ' + name + ' won the game.';
+    else if (m.endReason === 'left') sub = loser + ' left the match, so ' + name + ' won the game.';
     setTimeout(function () {
       if (!state || state.status !== 'finished') return; // restarted in the meantime
-      showWinPopup({ name: name, buttons: [{ text: 'Back to matchmaking', onClick: goToMatchmaking }] });
+      showWinPopup({ name: name, sub: sub, buttons: [{ text: 'Back to matchmaking', onClick: goToMatchmaking }] });
     }, 700);
   }
 
   function stopWithError(text) {
     clearInterval(pollTimer);
+    clearInterval(clockTimer);
     showMessage(text, true);
     turnText.textContent = 'Match not available';
     leaveBtn.textContent = 'Back to matchmaking';
@@ -299,6 +340,7 @@
     window.sessionReady.then(function () {
       poll();
       pollTimer = setInterval(poll, 250);
+      clockTimer = setInterval(renderClocks, 100);
     }).catch(function () { showMessage('Could not check your login.', true); });
   }
 })();

@@ -7,6 +7,7 @@ var playersEl = document.getElementById('players');
 var statusEl = document.getElementById('status');
 var leaveBtn = document.getElementById('leave');
 var startBtn = document.getElementById('start');
+var settingsEl = document.getElementById('settings');
 
 var matchId = new URLSearchParams(window.location.search).get('match');
 var polling = false;
@@ -22,8 +23,17 @@ function seatLine(color, seat) {
   return el;
 }
 
+// "10 min per player · anna starts (picked at random)"
+function settingsText(m) {
+  var black = m.players.black ? m.players.black.username : 'The other player';
+  if (m.myColor === 'black') black = 'You';
+  return m.minutes + ' min per player \u00b7 ' + black + ' start' + (black === 'You' ? '' : 's') +
+    ' (Black)' + (m.starter === 'random' ? ', picked at random' : '');
+}
+
 function render(m) {
   roomCodeEl.textContent = m.code;
+  settingsEl.textContent = settingsText(m);
   playersEl.innerHTML = '';
   playersEl.appendChild(seatLine('black', m.players.black));
   playersEl.appendChild(seatLine('white', m.players.white));

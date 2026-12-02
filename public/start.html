@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<!-- start.html: front page for the local game (two players on one computer).
-     Shows the rules, asks for both player names and who starts, then opens local.html. -->
+<!-- start.html: the front page before a game. Shows the rules, then:
+       start.html                  local game: both names, who starts, time -> local.html
+       start.html?mode=create      online room: who starts, time -> creates the room -> lobby.html
+       start.html?mode=join&code=X online room: shows the room's settings -> joins -> lobby.html
+     start.js does all three. -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -23,7 +26,7 @@
   <main class="card start-card">
     <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
     <h1>Five in a Row</h1>
-    <p class="sub center">Gomoku &middot; two players on this computer</p>
+    <p class="sub center" id="mode-sub">Gomoku &middot; two players on this computer</p>
 
     <!-- 1. RULES -->
     <section class="panel" aria-labelledby="rules-title">
@@ -55,9 +58,9 @@
 
     <!-- 2. PLAYERS + WHO STARTS -->
     <form id="setup" class="panel" autocomplete="off" novalidate>
-      <h2>Players</h2>
+      <h2 id="players-title">Players</h2>
 
-      <div class="name-grid">
+      <div class="name-grid" id="names">
         <div>
           <label for="name1">Player 1</label>
           <input id="name1" type="text" maxlength="20" placeholder="Enter name">
@@ -126,6 +129,23 @@
 
       <button type="submit" class="primary" id="begin">Start game</button>
       <button type="button" id="back" class="ghost wide">Back to matchmaking</button>
+    </form>
+
+    <!-- 2b. JOIN A ROOM: the settings the host picked (read only) -->
+    <form id="join" class="panel" autocomplete="off" hidden>
+      <h2>Room <span id="join-code" class="room-code-small"></span></h2>
+      <p id="join-loading" class="note">Loading the room&hellip;</p>
+      <dl class="room-facts" id="join-facts" hidden>
+        <div><dt>Host</dt><dd id="join-host"></dd></div>
+        <div><dt>You play</dt><dd id="join-color"></dd></div>
+        <div><dt>Who starts</dt><dd id="join-starter"></dd></div>
+        <div><dt>Time per player</dt><dd id="join-time"></dd></div>
+      </dl>
+
+      <p id="join-error" class="note error" role="alert"></p>
+
+      <button type="submit" class="primary" id="join-btn" disabled>Join game</button>
+      <button type="button" id="join-back" class="ghost wide">Back to matchmaking</button>
     </form>
   </main>
 
