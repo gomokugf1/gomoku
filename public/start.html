@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- start.html: front page for the local game (two players on one computer).
+     Shows the rules, asks for both player names and who starts, then opens local.html. -->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="start.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <span>&#128100; <strong id="user-name"></strong></span>
+    <button id="logout">Log out</button>
+  </div>
+
+  <a href="matchmaking.html" class="back-link">&larr; Matchmaking</a>
+
+  <main class="card start-card">
+    <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
+    <h1>Five in a Row</h1>
+    <p class="sub center">Gomoku &middot; two players on this computer</p>
+
+    <!-- 1. RULES -->
+    <section class="panel" aria-labelledby="rules-title">
+      <h2 id="rules-title">How to play</h2>
+      <ol class="rules">
+        <li>
+          <span class="rule-icon">&#9679;</span>
+          <span><strong>Take turns.</strong> Black always makes the first move, then you alternate. One stone per turn.</span>
+        </li>
+        <li>
+          <span class="rule-icon">&#10010;</span>
+          <span><strong>Place on a crossing.</strong> Click any empty intersection on the 19&times;19 board. Stones are never moved or removed.</span>
+        </li>
+        <li>
+          <span class="rule-icon">5</span>
+          <span><strong>Make five.</strong> The first player to get <strong>five or more</strong> stones in an unbroken line &ndash; horizontally, vertically or diagonally &ndash; wins.</span>
+        </li>
+        <li>
+          <span class="rule-icon">&#61;</span>
+          <span><strong>Draw.</strong> If the whole board fills up and nobody has five in a row, the game is a draw.</span>
+        </li>
+        <li>
+          <span class="rule-icon">&#9201;</span>
+          <span><strong>Watch the clock.</strong> Every player has a set amount of time, like in chess. Your clock only runs on your turn. If it reaches zero, you lose.</span>
+        </li>
+      </ol>
+      <p class="note">Tip: block your opponent when they have four in a row &ndash; and try to build two open lines at once.</p>
+    </section>
+
+    <!-- 2. PLAYERS + WHO STARTS -->
+    <form id="setup" class="panel" autocomplete="off" novalidate>
+      <h2>Players</h2>
+
+      <div class="name-grid">
+        <div>
+          <label for="name1">Player 1</label>
+          <input id="name1" type="text" maxlength="20" placeholder="Enter name">
+        </div>
+        <div>
+          <label for="name2">Player 2</label>
+          <input id="name2" type="text" maxlength="20" placeholder="Enter name">
+        </div>
+      </div>
+
+      <h2>Who starts?</h2>
+      <p class="note">The player who starts plays <strong>Black</strong>.</p>
+
+      <div class="choices" role="radiogroup" aria-label="Who starts">
+        <label class="choice">
+          <input type="radio" name="starter" value="p1" checked>
+          <span class="choice-box">
+            <span class="choice-icon">&#9312;</span>
+            <span class="choice-name" id="label-p1">Player 1</span>
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="starter" value="p2">
+          <span class="choice-box">
+            <span class="choice-icon">&#9313;</span>
+            <span class="choice-name" id="label-p2">Player 2</span>
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="starter" value="random">
+          <span class="choice-box">
+            <span class="choice-icon">&#127922;</span>
+            <span class="choice-name">Random</span>
+            <span class="choice-sub">50 / 50</span>
+          </span>
+        </label>
+      </div>
+
+      <h2>Time per player</h2>
+      <p class="note">Each player gets this much time for the whole game. Your clock runs while it is your turn &ndash; if it hits zero, you lose.</p>
+
+      <div class="choices times" role="radiogroup" aria-label="Time per player">
+        <label class="choice">
+          <input type="radio" name="time" value="2">
+          <span class="choice-box"><span class="choice-name">2</span><span class="choice-sub">min</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="time" value="5">
+          <span class="choice-box"><span class="choice-name">5</span><span class="choice-sub">min</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="time" value="10" checked>
+          <span class="choice-box"><span class="choice-name">10</span><span class="choice-sub">min</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="time" value="15">
+          <span class="choice-box"><span class="choice-name">15</span><span class="choice-sub">min</span></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="time" value="30">
+          <span class="choice-box"><span class="choice-name">30</span><span class="choice-sub">min</span></span>
+        </label>
+      </div>
+
+      <p id="error" class="note error" role="alert"></p>
+
+      <button type="submit" class="primary" id="begin">Start game</button>
+      <button type="button" id="back" class="ghost wide">Back to matchmaking</button>
+    </form>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="session.js"></script>
+  <script src="start.js"></script>
+</body>
+</html>

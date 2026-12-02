@@ -60,6 +60,7 @@ leaveBtn.onclick = function () {
   api('POST', '/api/match/' + encodeURIComponent(matchId) + '/leave').then(toMatchmaking, toMatchmaking);
 };
 startBtn.onclick = toGame;
+document.getElementById('back-top').onclick = function () { leaveBtn.onclick(); };
 
 if (!matchId) {
   toMatchmaking();

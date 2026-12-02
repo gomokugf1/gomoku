@@ -41,4 +41,4 @@ function joinRoom() {
 joinBtn.onclick = joinRoom;
 codeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(); });
 
-localBtn.onclick = function () { window.location.href = 'local.html'; };
+localBtn.onclick = function () { window.location.href = 'start.html'; };

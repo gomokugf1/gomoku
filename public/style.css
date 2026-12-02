@@ -441,3 +441,103 @@ input::placeholder {
   margin-top: 12px;
   background: #e2a84b;
 }
+
+/* Player names + chess clocks above the board (local game) */
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 170px;
+  padding: 8px 16px;
+  text-align: left;
+  background: #3a2a1c;
+  border: 2px solid #5a3a1a;
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clock-info { display: flex; flex-direction: column; min-width: 0; }
+
+.clock-name {
+  font-size: 14px;
+  color: #cfc0a9;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clock-time {
+  font-size: 30px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* the clock that is running */
+.clock.active {
+  border-color: #e2a84b;
+  background: #4a3828;
+  box-shadow: 0 0 14px rgba(226, 168, 75, 0.45);
+}
+
+.clock.active .clock-name { color: #fff; }
+
+/* less than 30 seconds left */
+.clock.low .clock-time { color: #ff6b5b; }
+.clock.low.active { border-color: #ff6b5b; animation: clockPulse 1s ease-in-out infinite; }
+
+/* out of time */
+.clock.flagged { border-color: #ff6b5b; background: #4a2420; }
+.clock.flagged .clock-time { color: #ff6b5b; }
+
+@keyframes clockPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 107, 91, 0.3); }
+  50%      { box-shadow: 0 0 20px rgba(255, 107, 91, 0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock.low.active { animation: none; }
+}
+
+.chip-stone {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.chip-stone.black { background: radial-gradient(circle at 35% 30%, #777, #000); }
+.chip-stone.white { background: radial-gradient(circle at 35% 30%, #fff, #bbb); }
+
+/* Back button in the top left corner of every page */
+.back-link {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  z-index: 10;
+
+  display: inline-block;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #e8d6bb;
+  text-decoration: none;
+
+  background: #3a2a1c;
+  border: 1px solid #8b5a2b;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.back-link:hover {
+  background: #5a4636;
+  color: #fff;
+  transform: translateX(-2px);
+}
+
+@media (max-width: 560px) {
+  body { padding-top: 44px; }
+}

@@ -28,6 +28,7 @@
   var moving = false;     // a move is on its way to the server (stops double clicks)
   var pollTimer = null;
   var leaveTimer = null;
+  var popupShown = false; // the win popup is shown once per finished game
   var connLost = false;   // the last poll failed (so we can clear the message when it works again)
 
   // ---------- MESSAGES ----------
@@ -199,6 +200,23 @@
     renderRestart(m);
     if (m.status === 'finished') renderResult(m);
     else if (wasFinished || messageEl.className !== 'error') showMessage('');
+    maybeShowWinPopup(m);
+  }
+
+  // Congratulate the winner (both players see it). A new game resets it.
+  function maybeShowWinPopup(m) {
+    if (m.status !== 'finished' || !m.winner) {
+      if (m.status !== 'finished') { popupShown = false; closeWinPopup(); }
+      return;
+    }
+    if (popupShown) return;
+    popupShown = true;
+    var seat = m.players[m.winner];
+    var name = seat ? seat.username : colorName(m.winner);
+    setTimeout(function () {
+      if (!state || state.status !== 'finished') return; // restarted in the meantime
+      showWinPopup({ name: name, buttons: [{ text: 'Back to matchmaking', onClick: goToMatchmaking }] });
+    }, 700);
   }
 
   function stopWithError(text) {
@@ -258,6 +276,15 @@
       }, 4000);
       return;
     }
+    clearTimeout(leaveTimer);
+    clearInterval(pollTimer);
+    api('POST', '/api/match/' + encodeURIComponent(matchId) + '/leave').then(goToMatchmaking, goToMatchmaking);
+  };
+
+  // Top left Back button: same as Leave, but asks with a normal dialog while a game is running.
+  document.getElementById('back-top').onclick = function () {
+    if (state && state.status === 'playing' &&
+        !window.confirm('Leave the match? The other player will win.')) return;
     clearTimeout(leaveTimer);
     clearInterval(pollTimer);
     api('POST', '/api/match/' + encodeURIComponent(matchId) + '/leave').then(goToMatchmaking, goToMatchmaking);

@@ -98,3 +98,31 @@ button { font-family: inherit; cursor: pointer; }
 #error { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #ff9d8a; }
 
 .note { margin: 14px 0 0; font-size: 12px; text-align: center; color: #bfa986; }
+
+/* Back button in the top left corner of every page */
+.back-link {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  z-index: 10;
+
+  display: inline-block;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #e8d6bb;
+  text-decoration: none;
+
+  background: #3a2a1c;
+  border: 1px solid #8b5a2b;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.back-link:hover {
+  background: #5a4636;
+  color: #fff;
+  transform: translateX(-2px);
+}

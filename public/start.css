@@ -1,0 +1,153 @@
+/* start.css: front page of the local game (rules + player setup) */
+
+.start-card {
+  max-width: 620px;
+  padding: 18px 26px 24px;
+}
+
+.start-card h1 { text-align: center; margin: 4px 0; }
+.center { text-align: center; }
+
+.panel {
+  margin: 18px 0 0;
+  padding: 14px 18px 18px;
+  background: #3a2a1c;
+  border: 1px solid #5a3a1a;
+  border-radius: 10px;
+}
+
+.panel h2 { margin: 4px 0 10px; }
+
+/* ---- rules ---- */
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rules li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 12px 0;
+  line-height: 1.4;
+  font-size: 16px;
+}
+
+.rule-icon {
+  flex: 0 0 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e2a84b;
+  color: #2b2118;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+/* ---- names ---- */
+.name-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.name-grid label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: #e8d6bb;
+}
+
+.name-grid input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+input:focus-visible { outline: 2px solid #e2a84b; outline-offset: 1px; }
+
+/* ---- who starts: three big choices ---- */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+
+.choice { cursor: pointer; display: block; }
+
+/* the real radio is hidden but still works with the keyboard */
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice-box {
+  height: 100%;
+  min-height: 92px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  background: #2b1d13;
+  border: 2px solid #5a3a1a;
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.choice:hover .choice-box { border-color: #8b5a2b; transform: translateY(-2px); }
+
+.choice input:checked + .choice-box {
+  border-color: #e2a84b;
+  background: #4a3828;
+  box-shadow: 0 0 0 2px rgba(226, 168, 75, 0.25);
+}
+
+.choice input:focus-visible + .choice-box { outline: 2px solid #fff; outline-offset: 2px; }
+
+.choice-icon { font-size: 26px; line-height: 1; }
+
+.choice-name {
+  font-weight: bold;
+  font-size: 16px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice-sub { font-size: 12px; color: #cfc0a9; }
+
+/* ---- buttons ---- */
+#error { min-height: 20px; margin: 10px 0 0; }
+
+#setup .primary {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  background: #e2a84b;
+  color: #2b2118;
+}
+
+#setup .primary:hover:not(:disabled) { background: #f0b95b; }
+
+.wide { width: 100%; margin-top: 10px; }
+
+@media (max-width: 480px) {
+  .name-grid, .choices:not(.times) { grid-template-columns: 1fr; }
+  .choices:not(.times) .choice-box { min-height: 0; flex-direction: row; justify-content: flex-start; padding: 10px 14px; gap: 10px; }
+}
+
+/* time choice: five small cards in one row */
+.choices.times { grid-template-columns: repeat(5, 1fr); }
+.choices.times .choice-box { min-height: 70px; flex-direction: column; justify-content: center; padding: 8px 4px; gap: 0; }
+.choices.times .choice-name { font-size: 24px; }

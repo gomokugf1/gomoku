@@ -14,7 +14,7 @@ window.sessionReady.catch(function () { /* each page shows its own error */ });
   var logoutBtn = document.getElementById('logout');
   if (!logoutBtn) return;
   logoutBtn.onclick = function () {
-    function toLogin() { window.location.replace('login.html'); }
+    function toLogin() { window.location.replace('index.html'); }
     api('POST', '/api/logout').then(toLogin, toLogin);
   };
 })();

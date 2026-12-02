@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- index.html: only sends you on to login.html or matchmaking.html. -->
+<!-- index.html: the front page. Play -> matchmaking.html (or login.html if you are not logged in). -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -7,10 +7,26 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
   <title>GOMOKU</title>
   <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <p>Loading…</p>
-  <script src="api.js"></script>
+
+  <!-- only shown when you are logged in (index.js) -->
+  <div id="user-bar" hidden>
+    <span>&#128100; <strong id="user-name"></strong></span>
+    <button id="logout">Log out</button>
+  </div>
+
+  <main class="card home-card">
+    <div class="logo big"><span class="stone black"></span><span class="stone white"></span></div>
+    <h1>Five in a Row</h1>
+    <p class="sub center">Gomoku &ndash; get five stones in a row before your opponent does.</p>
+
+    <button type="button" id="play" class="primary">Play</button>
+    <p id="who" class="note center"></p>
+  </main>
+
   <script src="index.js"></script>
 </body>
 </html>

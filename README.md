@@ -32,16 +32,22 @@ server/
   rules.js     Gomoku rules: legal move, five in a row, draw
   db.js        PostgreSQL connection (only used when DATABASE_URL is set)
 public/
-  index.html (+ index.js)              sends you to login or matchmaking
+  index.html (+ index.js, home.css)    front page: the Play button goes to matchmaking (or login)
   login / matchmaking / lobby / game   .html .css .js each
-  local.html + local.js                two players on one computer (old local mode)
+  start.html (+ .css .js)              front page of the local game: rules, two names, who starts
+  local.html + local.js                two players on one computer (opened from start.html)
+  winner.js + winner.css               the win popup with confetti (local.js and game.js)
+  (local game) chess clock: time per player is chosen on start.html (2/5/10/15/30 min), logic is in local.js
   api.js       the one fetch helper: api('POST', '/api/match/' + id + '/move', { row, col })
   session.js   shows the user name, Log out button
   style.css    shared colours, board and fonts
   assets/      icon
 ```
 
-Page flow: login -> matchmaking -> lobby -> game. Leaving or finishing a game
+Page flow: front page -> login -> matchmaking -> lobby -> game. Every page has a Back button top left.
+Local game: login -> matchmaking -> start (rules, names, who starts) -> local.
+start.js saves the setup in `sessionStorage` (`gomokuLocalSetup`); local.js sends you back to start.html if it is missing.
+The player who starts plays Black. "Random" is a 50/50 pick made once when you press Start. Leaving or finishing a game
 goes back to matchmaking, logging out goes back to login. Every page checks
 `GET /api/me` and goes to login.html when you are not logged in.
 
