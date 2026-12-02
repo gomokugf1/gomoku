@@ -10,6 +10,8 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+const { getPool } = require('./db');
 const auth = require('./auth');
 const matchesRouter = require('./matches');
 
@@ -39,6 +41,11 @@ app.use(session({
   secret,
   resave: false,
   saveUninitialized: false,
+  store: new PgSession({
+    pool: getPool(),
+    tableName: 'user_sessions',
+    createTableIfMissing: false,
+  }),
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
