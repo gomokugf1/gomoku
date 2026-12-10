@@ -1,4 +1,4 @@
-// profile-card.js: the little player card that opens when a username is clicked in the friend list.
+// profile-card.js: the little player card that opens when a username is clicked in a chat or the friend list.
 //
 //   GomokuProfileCard.open('alice');
 //

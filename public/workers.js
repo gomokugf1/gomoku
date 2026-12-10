@@ -1,10 +1,22 @@
-// workers.js: the people shown on the "Who are we?" page.
+// workers.js: the people shown on the "Who are we?" page, grouped by category.
 //
-// Add one line per person inside the list, for example:
-//   { name: 'Jeppe', role: 'Developer', text: 'Builds the game and the server.' },
+// Add names under the right category. A plain name is enough:
+//   Coders: ['Jeppe', 'Anna'],
+// Or give more detail:
+//   Coders: [{ name: 'Jeppe', role: 'Developer', text: 'Builds the game and the server.' }],
 //
-// Every entry with a name becomes a card, in the order you write them.
-// Leave the list empty to show the general role cards instead.
-window.GOMOKU_WORKERS = [
-  { name: 'Template', role: 'Role', text: 'Description' },
-];
+// Empty categories are not shown on the page.
+window.GOMOKU_WORKERS = {
+  Coders: [
+    // { name: 'Jeppe', role: 'Developer', text: 'Builds the game and the server.' },
+  ],
+  Infrastructure: [
+    // { name: '...', role: 'Server keeper' },
+  ],
+  Cyber: [
+    // { name: '...', role: 'Security' },
+  ],
+  'IT Support': [
+    // { name: '...', role: 'Support' },
+  ],
+};

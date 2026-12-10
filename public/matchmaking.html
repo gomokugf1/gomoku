@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="matchmaking.css">
   <link rel="stylesheet" href="leaderboard.css">
+  <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="tournament.css">
   <link rel="stylesheet" href="profile-card.css">
   <link rel="stylesheet" href="account-dialog.css">
@@ -311,6 +312,28 @@
         <button type="button" id="accept-decline" class="ghost">Decline</button>
       </div>
     </div>
+  </div>
+
+  <!-- Public chat: a floating overlay on the left, so it stays visible on every tab. -->
+  <div id="menu-chat-dock" class="menu-chat-dock">
+    <button type="button" id="menu-chat-toggle" class="menu-chat-toggle" aria-expanded="true" aria-controls="menu-chat-panel">
+      &#128172; Public chat
+    </button>
+    <section id="menu-chat-panel" class="card chat-card" aria-labelledby="menu-chat-title">
+      <div class="list-head">
+        <h2 id="menu-chat-title">&#128172; <span data-i18n="mm.chat">Public chat</span></h2>
+        <small class="sub" data-i18n="mm.chatSub">Everyone in the menu</small>
+      </div>
+      <div id="menu-chat-messages" class="chat-messages" role="log" aria-live="polite">
+        <p class="chat-empty">No messages yet. Say hello!</p>
+      </div>
+      <p id="menu-chat-note" class="chat-note" role="alert"></p>
+      <form id="menu-chat-form" class="chat-form" autocomplete="off">
+        <input id="menu-chat-input" class="chat-input" type="text" maxlength="300"
+               placeholder="Say something&#8230;" data-i18n-placeholder="mm.saySomething" aria-label="Public chat message">
+        <button type="submit" id="menu-chat-send" class="chat-send" data-i18n="mm.send">Send</button>
+      </form>
+    </section>
   </div>
 
   <script src="api.js"></script>

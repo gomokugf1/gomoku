@@ -809,6 +809,9 @@
     window.sessionReady.then(function () {
       poll();
       startPolling();
+      if (window.GomokuChatPanel) {
+        GomokuChatPanel.create({ matchId: matchId, spectating: spectating });
+      }
     }).catch(function () { showMessage('Could not check your login.', true); });
   }
 })();

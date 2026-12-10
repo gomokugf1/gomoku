@@ -114,7 +114,7 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 * **One Express server** (`server/server.js`) serves the files in `public/` and answers the `/api/...` routes. No build step, no framework on the browser side.
 * **Login** is a signed session cookie (`express-session`, 12 hours). Passwords are never stored - only a salted scrypt hash (`server/auth.js`).
 * **The server is the referee:** the board, the clock, room state and ranked pairing live in `server/matches.js`, `server/ranked.js` and `server/rules.js`. The page only draws what the server says.
-* **In memory:** running matches, tournaments, invitations, the ranked queue and sessions. A restart ends them (tournaments and matches have to be re-made).
+* **In memory:** running matches, tournaments, chat messages, invitations, the ranked queue and sessions. A restart ends them (tournaments and matches have to be re-made).
 * **Storage:** with `DATABASE_URL`, everything that must survive a restart is in PostgreSQL (accounts, ratings and the game log, friends, profile pictures, moderation, feedback). Without it, small JSON files in `data/` are used instead. Ratings backups stay JSON files in `data/backups/`.
 
 ### The pages
@@ -125,15 +125,16 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 | `about.html` | Who are we? - the jobs behind the site |
 | `legal.html` | Terms of use and privacy policy |
 | `login.html` | Log in or create an account (with a smooth login/signup switch) |
-| `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs |
+| `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs, plus the public chat overlay on the left |
 | `lobby.html` | Waiting room: the host sets the game settings and starts it |
 | `game.html` | The 19×19 match (or a watched match with `?watch=1`) |
 | `leaderboard.html` | Full leaderboard page |
 | `local.html` | Two players on one computer |
 
 On the matchmaking page the cards can be **dragged into another order** (it is saved
-in your browser), and usernames in the friend list open a **profile card**
-(Elo, rank, record, tournament results, recent games).
+in your browser), usernames in chat and the friend list open a **profile card**
+(Elo, rank, record, tournament results, recent games), and the **public chat** is a
+resizable overlay on the left.
 
 ### The ways to play
 
@@ -234,6 +235,7 @@ Most limits are constants at the top of the file that owns them. Restart after a
 | Ranked forfeit time / watchable ranked games | `RANKED_FORFEIT_MS`, `RANKED_WATCHABLE` in `server/matches.js` |
 | Default lobby settings | `DEFAULTS` in `server/settings.js` |
 | Board size (19) | `SIZE` in `server/rules.js` (the pages draw whatever board the server sends) |
+| Chat length/rate/kept messages | `MAX_TEXT`, `RATE_MS`, `FLOOD_MAX`, `KEEP_PER_ROOM`, `MENU_TTL_MS` in `server/chat.js` |
 | Friends limit / "online" window | `MAX_FRIENDS`, `ONLINE_MS` in `server/friends.js` |
 | Login brute-force limits | the `Limiter(...)` lines in `server/auth.js` |
 | Backups | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP` in `.env` |
@@ -289,7 +291,7 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 
 | Method | Route | Sends / Returns |
 |---|---|---|
-| GET | `/api/menu` | friends, lobbies and live games in one request |
+| GET | `/api/menu` | `?chatAfter=` → friends, lobbies, live games and chat in one request |
 | POST | `/api/matchmaking/find` | → `{ matchId, status }` |
 | POST | `/api/match` | `{ visibility }` → `{ matchId, code }` |
 | POST | `/api/match/join` | `{ code }` or `{ matchId }` |
@@ -297,6 +299,8 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | `/api/match/:id/move` | `{ row, col }` |
 | POST | `/api/match/:id/settings` · `start` · `restart` · `leave` | host / player actions |
 | GET | `/api/watch/:id` | spectator view of a started public match |
+| GET | `/api/chat/menu` · POST | the public chat |
+| GET | `/api/match/:id/chat` · POST | a match chat |
 | POST | `/api/ranked/queue` · GET `/status` · POST `/cancel` | competitive matchmaking |
 | GET | `/api/leaderboard` | `?limit=` → top players, your row, latest games |
 | GET | `/api/profile/:username` | the public profile card |
@@ -323,7 +327,8 @@ server/
   moderation.js   legacy mutes/bans (no longer enforced), role helpers
   friends.js      friends, requests, online status, invitations
   profiles.js     optional profile pictures (a preset id per player)
-  menu.js         one request for friends + lobbies + live games
+  chat.js         the public menu chat and one chat per match (in memory)
+  menu.js         one request for friends + lobbies + live games + menu chat
   matches.js      quick match, rooms, lobby, running matches, clocks
   ranked.js       competitive matchmaking: queue, accept phase, Elo windows, pairing
   ratings.js      Elo maths, ranked game log, leaderboard, profile stats
@@ -337,9 +342,10 @@ server/
 public/
   index / login / matchmaking / lobby / game / leaderboard / local   .html .css .js
   tournament.js/.css        the Tournament tab, the bracket chart
-  profile-card.js/.css      the player card opened from a friend name
+  profile-card.js/.css      the player card opened from a chat or friend name
   account-dialog.js/.css    the Account popup (password, username, delete my account)
   drag-layout.js            reorder the cards (saved in the browser)
+  chat-panel.js             the in-game/lobby chat dock
   api.js                    the one fetch helper
   session.js                user name, logout, avatar button
   avatar.js / avatar-picker.js   profile pictures and the picker dialog
@@ -355,7 +361,7 @@ data/  (not in git - only used without DATABASE_URL, plus the backups)
 * **"SESSION_SECRET is not set"** - put one in `.env` (see above); otherwise everyone is logged out on restart.
 * **Port 3000 is already in use** - another server is running; stop it (`Ctrl+C`) or set another `PORT`.
 * **Other devices cannot connect** - check the firewall rule, that both devices are on the same network, and use the LAN IP (`ipconfig`), not `localhost`.
-* **Data disappeared after a restart** - accounts/friends/ratings persist, but matches, tournaments and sessions are in memory by design.
+* **Data disappeared after a restart** - accounts/friends/ratings persist, but matches, tournaments, chats and sessions are in memory by design.
 * **Lost the admin token** - read it from `.env`; it has no other copy.
 
 ## 11. Git

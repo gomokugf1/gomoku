@@ -12,11 +12,40 @@
   text-align: center;
 }
 
+.worker-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+
+.worker-group {
+  padding: 16px;
+  background: rgba(58, 42, 28, 0.55);
+  border: 1px solid #5a3a1a;
+  border-radius: 12px;
+}
+
+.worker-group-title {
+  margin: 0 0 10px;
+  color: #ffd97a;
+  font-size: 14px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.worker-empty {
+  margin: 0;
+  color: #a99b86;
+  font-size: 13px;
+  font-style: italic;
+}
+
 .worker-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin: 24px 0 8px;
+  margin: 0;
 }
 
 .worker-card {

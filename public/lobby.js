@@ -349,5 +349,6 @@ if (!matchId) {
     poll();
     timer = setInterval(poll, 800);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+    if (window.GomokuChatPanel) GomokuChatPanel.create({ matchId: matchId });
   }).catch(function () {});
 }

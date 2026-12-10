@@ -78,6 +78,7 @@
       'mm.rankedSub': 'A ranked 1v1 against a player with a similar rating. Win to gain Elo, lose and you drop. You cannot invite friends or pick your opponent.',
       'mm.lobbiesSub': 'Public rooms waiting for a second player',
       'mm.liveSub': 'Public games you can watch',
+      'mm.chatSub': 'Everyone in the menu',
       'mm.addFriendPlaceholder': 'Add a friend by username',
       'mm.add': 'Add',
       'mm.noFriends': 'No friends yet. Add someone above, then duel them with one click.',
@@ -85,6 +86,9 @@
       'mm.live': 'Live games',
       'mm.lobbies': 'Open lobbies',
       'mm.friends': 'Friends',
+      'mm.chat': 'Public chat',
+      'mm.send': 'Send',
+      'mm.saySomething': 'Say something\u2026',
     },
 
     da: {
@@ -146,6 +150,7 @@
       'mm.rankedSub': 'En rangeret 1v1 mod en spiller med nogenlunde samme rating. Vind for at f\u00e5 Elo, tab og du falder. Du kan ikke invitere venner eller v\u00e6lge modstander.',
       'mm.lobbiesSub': 'Offentlige rum der venter p\u00e5 en anden spiller',
       'mm.liveSub': 'Offentlige kampe du kan se',
+      'mm.chatSub': 'Alle i menuen',
       'mm.addFriendPlaceholder': 'Tilf\u00f8j en ven med brugernavn',
       'mm.add': 'Tilf\u00f8j',
       'mm.noFriends': 'Ingen venner endnu. Tilf\u00f8j en ovenfor og udfordr dem til en duel med \u00e9t klik.',
@@ -153,6 +158,9 @@
       'mm.live': 'Kampe i gang',
       'mm.lobbies': '\u00c5bne rum',
       'mm.friends': 'Venner',
+      'mm.chat': 'Offentlig chat',
+      'mm.send': 'Send',
+      'mm.saySomething': 'Skriv noget\u2026',
     },
   };
 

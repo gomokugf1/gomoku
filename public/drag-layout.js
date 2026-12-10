@@ -11,7 +11,7 @@
   'use strict';
 
   var SAVE_PREFIX = 'gomoku:cardOrder:';
-  var INTERACTIVE = 'button, a, input, select, textarea, label, [contenteditable="true"], [draggable="true"]';
+  var INTERACTIVE = 'button, a, input, select, textarea, label, [contenteditable="true"], [draggable="true"], .chat-messages';
   var THRESHOLD = 4;      // px the pointer must move before it becomes a drag
   var SNAP_MS = 200;
 
@@ -180,7 +180,7 @@
     var target = event.target;
     var card = target.closest ? target.closest('[data-card]') : null;
     if (!card || card.parentNode !== container) return;
-    if (target.closest(INTERACTIVE)) return;              // buttons, inputs... stay usable
+    if (target.closest(INTERACTIVE)) return;              // buttons, inputs, chat... stay usable
     drag = {
       card: card,
       container: container,

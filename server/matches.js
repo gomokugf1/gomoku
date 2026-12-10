@@ -36,6 +36,7 @@ const VISIBILITIES = ['public', 'private'];              // public rooms are lis
 const WATCH_TTL_MS = 5000;                               // a spectator counts as "watching" for 5 s after their last request
 const LIST_LIMIT = 50;
 const RANKED_FORFEIT_MS = 60 * 1000;                     // a ranked player who is gone this long (tab closed, no connection) loses
+const CASUAL_FORFEIT_MS = Number(process.env.CASUAL_FORFEIT_MS) || 30 * 1000; // the same for casual games (configurable for testing)
 const CLOCK_MS = 5 * 60 * 1000;                          // every player has 5 minutes per game; only the clock of the player to move runs
 const RANKED_WATCHABLE = false;                          // ranked games are private: not listed, nobody can watch
 const BOT_NAME = 'Computer';                             // the casual opponent (never ranked, never in tournaments)
@@ -319,6 +320,8 @@ function beginGame(m) {
   m.players = s.starterColor === 'black'
     ? { black: starter, white: second }
     : { black: second, white: starter };
+  // Who is still connected: a player who stops polling loses after a while.
+  m.seen = { [m.players.black]: Date.now(), [m.players.white]: Date.now() };
 
   m.gameNo++;
   m.coin = s.starter === 'random' ? { winner: starter, n: m.gameNo } : null;
@@ -496,19 +499,22 @@ function rankedMatchFor(username) {
   return null;
 }
 
-// A ranked player who stops talking to the server loses by forfeit, otherwise closing the tab would
-// be a free way to dodge a loss. Players poll 4 times a second, so a minute of silence means gone.
+// A player who stops talking to the server loses by forfeit, otherwise closing the tab
+// would be a free way to dodge a loss. Players poll 4 times a second, so the silence
+// limit is generous. This covers ranked and casual games (the bot never polls, so bot
+// games are skipped).
 setInterval(() => {
   const now = Date.now();
   for (const m of matches.values()) {
-    if (!m.ranked || m.status !== 'playing') continue;
+    if (m.status !== 'playing' || m.bot) continue;
+    const limit = m.ranked ? RANKED_FORFEIT_MS : CASUAL_FORFEIT_MS;
     const gone = ['black', 'white'].filter((color) => {
       const name = m.players[color];
-      return now - ((m.seen && m.seen[name]) || m.createdAt) > RANKED_FORFEIT_MS;
+      return name && now - ((m.seen && m.seen[name]) || m.createdAt) > limit;
     });
     if (gone.length === 0) continue;
-    if (gone.length === 2) m.rated = true; // both vanished: the game is void, nobody gains or loses Elo
-    else m.left.add(m.players[gone[0]]);
+    if (gone.length === 2 && m.ranked) m.rated = true; // both vanished: the game is void, nobody gains or loses Elo
+    for (const color of gone) m.left.add(m.players[color]);
     finish(m, gone.length === 1 ? other(gone[0]) : null, gone.length === 1 ? 'left' : 'draw');
     if (gone.length === 2) {
       matches.delete(m.id); // nobody is left to look at it
@@ -622,6 +628,19 @@ function liveList() {
     }));
 }
 
+// Who may read and write the chat of this match? The players always may; watchers
+// may too when the match is public and has started. Ranked games are private, so
+// nobody else can read their chat.
+function chatAccess(id, username) {
+  const m = matches.get(id);
+  if (!m) return { ok: false, status: 404, error: 'That match no longer exists.' };
+  if (inMatch(m, username)) return { ok: true, match: m };
+  if (m.visibility === 'public' && (m.status === 'playing' || m.status === 'finished')) {
+    return { ok: true, match: m, spectator: true };
+  }
+  return { ok: false, status: 403, error: 'You are not in this match.' };
+}
+
 // ---------- ROUTES ----------
 
 const router = express.Router();
@@ -712,7 +731,7 @@ router.param('id', (req, res, next, id) => {
   checkClock(m);                                       // a player whose time ran out loses before anything else is answered
   req.match = m;
   req.color = colorOf(m, req.session.user.username); // null while the game has not started
-  if (m.ranked && req.color && m.seen) m.seen[req.session.user.username] = Date.now(); // still connected
+  if (req.color && m.seen) m.seen[req.session.user.username] = Date.now(); // still connected
   next();
 });
 
@@ -837,8 +856,9 @@ module.exports.dropWaiting = dropWaiting;
 // Used by server/tournaments.js.
 module.exports.createTournamentMatch = createTournamentMatch;
 module.exports.currentMatchFor = currentMatchFor;
-// Used by the combined menu request.
+// Used by the combined menu request and the chat rooms.
 module.exports.lobbiesFor = lobbiesFor;
 module.exports.liveList = liveList;
+module.exports.chatAccess = chatAccess;
 module.exports.runningCount = runningCount;
 module.exports.resetAll = resetAll;

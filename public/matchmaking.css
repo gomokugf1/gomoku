@@ -639,7 +639,7 @@ body.ranked-locked .lock-when-ranked {
   .ranked-spinner { animation-duration: 3s; }
 }
 
-/* A username that opens the profile card (friend list). */
+/* A username that opens the profile card (chat and friend list). */
 .friend-link {
   padding: 0;
   border: none;

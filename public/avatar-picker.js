@@ -73,7 +73,7 @@
     head.appendChild(closeX);
     dialog.appendChild(head);
 
-    var intro = el('p', 'sub', 'Optional \u2014 pick a face for the lobby and the board. You never need one to play.');
+    var intro = el('p', 'sub', 'Optional \u2014 pick a face for the lobby, the board and the chat. You never need one to play.');
     dialog.appendChild(intro);
 
     grid = el('div', 'avatar-grid');

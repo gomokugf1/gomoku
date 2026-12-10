@@ -8,7 +8,7 @@
 //
 // While maintenance is on, no NEW game can start (games already running continue).
 // Restart: under pm2/systemd the process exits and the supervisor starts it again.
-// Without one, the in-memory games/queue are cleared and the site goes back
+// Without one, the in-memory games/queue/chat are cleared and the site goes back
 // online (a "soft restart", the process keeps running).
 //
 // The announcement and the maintenance flag live in memory: a real restart clears them.
@@ -91,6 +91,7 @@ router.post('/api/site/restart', auth.requireAuth, adminOnly, async (req, res, n
     matches.resetAll();
     require('./tournaments').resetAll();
     require('./ranked').reset();
+    require('./chat').reset();
     state.maintenance = null;
     state.announcement = null;
     res.json({ restarting: true, mode: 'soft', backup: backupFile, ...status() });

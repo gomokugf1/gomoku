@@ -3,7 +3,7 @@
 // There are no audio files: every sound is a few short tones, so it works with the
 // page's Content-Security-Policy and adds nothing to download.
 //
-//   GomokuSounds.play('stoneBlack' | 'stoneWhite' | 'win' | 'lose' | 'draw');
+//   GomokuSounds.play('stoneBlack' | 'stoneWhite' | 'win' | 'lose' | 'draw' | 'chat');
 //   GomokuSounds.toggle();
 //
 // A floating speaker button (bottom left) turns everything on or off; the choice is
@@ -89,6 +89,11 @@
       tone(1319, 0.28, 'triangle', 0.12, 0.24);
       tone(988, 0.22, 'sine', 0.08, 0.3);
     },
+    // somebody sent a chat message: one of two little motifs
+    chat: function () {
+      if (Math.random() < 0.5) { tone(980, 0.06, 'sine', 0.08); tone(1240, 0.08, 'sine', 0.06, 0.06); }
+      else { tone(880, 0.05, 'sine', 0.08); tone(1100, 0.08, 'sine', 0.06, 0.055); }
+    },
   };
 
   function play(name) {
@@ -142,7 +147,7 @@
 
   // A tick for every button and link on the page - in the capture phase, so it also
   // plays when a handler stops the event. The kind of control picks the sound.
-  var CLICKABLE = 'button, a, [role="tab"], input[type="submit"], .pavatar';
+  var CLICKABLE = 'button, a, [role="tab"], input[type="submit"], .pavatar, .chat-msg-action';
   document.addEventListener('click', function (event) {
     if (!enabled) return;
     var target = event.target;

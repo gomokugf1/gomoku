@@ -3,19 +3,16 @@
 (function () {
   'use strict';
 
-  var grid = document.getElementById('worker-grid');
-  if (!grid) return;
+  var container = document.getElementById('worker-grid');
+  if (!container) return;
 
-  var workers = (window.GOMOKU_WORKERS || []).filter(function (worker) {
-    return worker && typeof worker.name === 'string' && worker.name.trim();
-  });
+  var raw = window.GOMOKU_WORKERS || {};
+  if (Array.isArray(raw)) raw = { Team: raw };
 
-  // Nobody added yet: keep the general role cards from about.html.
-  if (!workers.length) return;
-
-  grid.innerHTML = '';
-  workers.forEach(function (worker) {
-    var name = worker.name.trim();
+  function workerCard(worker) {
+    if (!worker || typeof worker !== 'object') return null;
+    var name = String(worker.name || '').trim();
+    if (!name) return null;
 
     var card = document.createElement('article');
     card.className = 'worker-card';
@@ -42,6 +39,44 @@
       card.appendChild(text);
     }
 
-    grid.appendChild(card);
+    return card;
+  }
+
+  container.innerHTML = '';
+  container.hidden = false;
+
+  // The four categories always get a card, even when nobody is listed yet.
+  var CATEGORIES = ['Coders', 'Infrastructure', 'Cyber', 'IT Support'];
+  var extras = Object.keys(raw).filter(function (name) { return CATEGORIES.indexOf(name) === -1; });
+
+  CATEGORIES.concat(extras).forEach(function (category) {
+    var list = Array.isArray(raw[category]) ? raw[category] : [];
+    var cards = list
+      .map(function (entry) {
+        return workerCard(typeof entry === 'string' ? { name: entry } : entry);
+      })
+      .filter(Boolean);
+
+    var group = document.createElement('section');
+    group.className = 'worker-group';
+
+    var heading = document.createElement('h2');
+    heading.className = 'worker-group-title';
+    heading.textContent = category;
+    group.appendChild(heading);
+
+    if (cards.length) {
+      var grid = document.createElement('div');
+      grid.className = 'worker-grid';
+      cards.forEach(function (card) { grid.appendChild(card); });
+      group.appendChild(grid);
+    } else {
+      var empty = document.createElement('p');
+      empty.className = 'worker-empty';
+      empty.textContent = 'No names yet.';
+      group.appendChild(empty);
+    }
+
+    container.appendChild(group);
   });
 })();

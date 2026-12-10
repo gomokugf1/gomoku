@@ -190,6 +190,8 @@ async function sendOtp({ to, code }) {
       host: process.env.SMTP_HOST,
       port: envInt('SMTP_PORT', 587),
       secure: envBool('SMTP_SECURE', false),
+      // Proton Mail Bridge uses a self-signed certificate on localhost.
+      ...(envBool('SMTP_TLS_INSECURE', false) ? { tls: { rejectUnauthorized: false } } : {}),
       ...(process.env.SMTP_USER
         ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' } }
         : {}),
