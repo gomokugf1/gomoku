@@ -123,6 +123,7 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 |---|---|
 | `index.html` | Front page with an animated demo board, "Continue as …" when logged in |
 | `about.html` | Who are we? - the jobs behind the site |
+| `legal.html` | Terms of use and privacy policy |
 | `login.html` | Log in or create an account (with a smooth login/signup switch) |
 | `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs |
 | `lobby.html` | Waiting room: the host sets the game settings and starts it |
@@ -164,6 +165,9 @@ games. See `game.html` for the countdown, the bars and the low-time colours.
 
 `DATA_DIR`, backup settings and the token are read when the server starts -
 **restart after changing them**.
+
+For signup email (Resend, DNS records, reply-to address), see
+**[README-MAIL.md](README-MAIL.md)**.
 
 ---
 

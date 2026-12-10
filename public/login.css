@@ -262,6 +262,10 @@ button { font-family: inherit; cursor: pointer; }
 
 .note { margin: 14px 0 0; font-size: 12px; text-align: center; color: #bfa986; }
 
+.contact-line { margin: 8px 0 0; font-size: 12px; text-align: center; color: #bfa986; }
+.contact-line a { color: #e2a84b; text-decoration: none; }
+.contact-line a:hover { text-decoration: underline; }
+
 .back-home { margin: 10px 0 0; text-align: center; }
 .back-home a {
   color: #bfa986;

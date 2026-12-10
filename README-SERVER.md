@@ -61,7 +61,7 @@ Useful settings:
 |---|---|
 | `DATABASE_URL` | `postgres://gomoku:PASSWORD@localhost:5432/gomoku` - leave empty for `data/*.json` |
 | `DATA_DIR` | Where the JSON files live (default `./data`) |
-| `RESEND_API_KEY` / `MAIL_FROM` | Send signup codes through Resend |
+| `RESEND_API_KEY` / `MAIL_FROM` / `MAIL_REPLY_TO` | Send signup codes through Resend |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Send signup codes through SMTP instead |
 | `OTP_TTL_SECONDS` | How long a signup code lives (default 600 = 10 min) |
 | `OTP_RESEND_COOLDOWN_SECONDS` | Wait before a code can be resent (default 60) |
@@ -231,6 +231,8 @@ Do **not** open 3000 or 5432 to the internet.
 ---
 
 ## 9. Email (Resend)
+
+Full walkthrough: **[README-MAIL.md](README-MAIL.md)**.
 
 1. Create a Resend account and an API key.
 2. Add your domain under **Domains** and add the DNS records Resend gives you

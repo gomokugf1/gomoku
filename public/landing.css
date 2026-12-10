@@ -479,24 +479,42 @@
 /* ---------- FOOTER ---------- */
 
 .site-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
   width: 100%;
   max-width: 1160px;
   margin: auto auto 0;
-  padding: 22px 24px 28px;
+  padding: 30px 24px 24px;
   box-sizing: border-box;
   border-top: 1px solid rgba(90, 58, 26, 0.5);
   color: #8a7a66;
   font-size: 13px;
 }
 
-.small-brand {
-  font-size: 15px;
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0 0 22px;
+}
+
+.footer-links a {
   color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-links a:hover {
+  color: var(--cream);
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(90, 58, 26, 0.35);
+  color: #8a7a66;
 }
 
 /* ---------- RESPONSIVE ---------- */
@@ -581,7 +599,11 @@
   }
 
   .site-footer {
-    padding: 20px 16px 26px;
+    padding: 30px 16px 26px;
+  }
+
+  .footer-links {
+    gap: 8px 18px;
   }
 }
 

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU - Terms &amp; Privacy</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page">Home</a>
+  </div>
+
+  <article class="card guide">
+    <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
+    <h1>Terms &amp; privacy</h1>
+    <p class="sub">The short version: play fair, and we keep only what the site needs.</p>
+
+    <section id="terms">
+      <h2>Terms of use</h2>
+      <ul>
+        <li>Gomoku is a free game. Use it for fun - do not attack the server, spam it, or try to break other players' games.</li>
+        <li>You need an account for online play. Keep your password to yourself; you are responsible for what happens with your account.</li>
+        <li>Do not use the site for illegal, hateful or harmful content (usernames, feedback, or anything you send).</li>
+        <li>Accounts that abuse the site can be removed or blocked.</li>
+        <li>The site is provided "as is". Games can be interrupted by a restart or maintenance, and things kept in memory (running matches, sessions, tournaments) are lost on a restart.</li>
+        <li>Features may change or be removed over time. By using the site you accept these terms.</li>
+      </ul>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy policy</h2>
+      <ul>
+        <li><strong>What we store:</strong> your username, a salted password hash, an email address if you gave one, your profile picture choice, friends and requests, ratings and ranked game history, feedback you send, and a login session while you are online.</li>
+        <li><strong>What we never store:</strong> your password in plain text. Only the scrypt hash is saved.</li>
+        <li><strong>Cookies:</strong> one session cookie (<code>gomoku.sid</code>, httpOnly, SameSite=Lax) that keeps you logged in. No ads and no tracking cookies.</li>
+        <li><strong>Email:</strong> only used for signup codes and account messages, sent through our email provider. We do not sell it.</li>
+        <li><strong>Where it lives:</strong> on the server that runs this site (PostgreSQL or JSON files in <code>data/</code>), with backups in <code>data/backups/</code>.</li>
+        <li><strong>How long:</strong> while your account exists. You can delete your account in <strong>Account</strong> - your friends, picture and rating are removed too. Backups may keep copies until they rotate out.</li>
+        <li><strong>Your choices:</strong> change your username or password, or delete your account, in the Account popup. For anything else, contact us.</li>
+        <li>We do not sell your data or share it for advertising.</li>
+      </ul>
+    </section>
+
+    <p class="sub">Last updated: 10 December 2026 &middot; Questions? <a href="mailto:gomokugf1@proton.me">Email us</a>.</p>
+  </article>
+</body>
+</html>

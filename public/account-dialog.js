@@ -29,6 +29,7 @@
   function close() {
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
+    document.body.classList.remove('account-open');
     document.removeEventListener('keydown', onKey);
   }
 
@@ -163,6 +164,7 @@
     card.appendChild(body);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+    document.body.classList.add('account-open');
     document.addEventListener('keydown', onKey);
 
     api('GET', '/api/account').then(function (data) {
