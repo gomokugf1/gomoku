@@ -1,32 +1,112 @@
 <!DOCTYPE html>
-<!-- index.html: the front page. Play -> matchmaking.html (or login.html if you are not logged in). -->
+<!-- index.html: the front page. Play online, play locally, or read the rules. -->
 <html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
-  <title>GOMOKU</title>
+  <title>GOMOKU &middot; Five in a Row</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="landing.css">
 </head>
-<body>
+<body class="landing">
 
-  <!-- only shown when you are logged in (index.js) -->
-  <div id="user-bar" hidden>
-    <span>&#128100; <strong id="user-name"></strong></span>
-    <button id="logout">Log out</button>
-  </div>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="brand-logo"><span class="stone black"></span><span class="stone white"></span></span>
+      <span>Gomoku</span>
+    </a>
+    <nav class="topnav">
+      <a href="#features">Features</a>
+      <a href="local.html">Local play</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="guide.html">Guide</a>
+      <button type="button" id="nav-rules" class="nav-link" data-rules>Rules</button>
+      <a href="about.html">Who are we?</a>
+      <a id="nav-login" class="nav-login" href="login.html">Log in</a>
+    </nav>
+  </header>
 
-  <main class="card home-card">
-    <div class="logo big"><span class="stone black"></span><span class="stone white"></span></div>
-    <h1>Five in a Row</h1>
-    <p class="sub center">Gomoku &ndash; get five stones in a row before your opponent does.</p>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse-dot"></span> Five in a row &middot; online</p>
+        <h1>Place five.<br><span class="gold">Own the board.</span></h1>
+        <p class="lead">
+          Classic Gomoku with friends built in. Add your friends, invite them with one click,
+          and jump straight into a private room. No codes to retype unless you want to.
+        </p>
+        <div class="cta-row">
+          <a id="cta-play" class="btn gold-btn" href="login.html">Play online <span aria-hidden="true">&rarr;</span></a>
+          <a class="btn line-btn" href="local.html">Play offline</a>
+        </div>
+        <p id="welcome" class="welcome" hidden></p>
+        <ul class="hero-points">
+          <li><span aria-hidden="true">&#128101;</span> Friend list &amp; requests</li>
+          <li><span aria-hidden="true">&#9889;</span> One-click invites</li>
+          <li><span aria-hidden="true">&#129689;</span> Optional coin flip</li>
+        </ul>
+      </div>
 
-    <button type="button" id="play" class="primary">Play</button>
-    <p id="who" class="note center"></p>
+      <div class="hero-art" aria-hidden="true">
+        <div class="board-frame">
+          <div id="demo-board" class="demo-board"></div>
+          <div class="board-shine"></div>
+        </div>
+        <p class="art-caption">Black connects five.</p>
+      </div>
+    </section>
+
+    <section id="features" class="features">
+      <p class="eyebrow center">Made for playing together</p>
+      <h2 class="section-title">More time playing, less time waiting</h2>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">&#128101;</span>
+          <h3>Friends, not strangers</h3>
+          <p>Send requests, see who is online, and keep your regular rivals one click away.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">&#9993;&#65039;</span>
+          <h3>One-click invites</h3>
+          <p>Invite a friend straight into your room. They get a friendly pop-up and join in a tap.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">&#127918;</span>
+          <h3>Private rooms</h3>
+          <p>Want a code instead? Make a room, copy the code, and share it anywhere.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">&#129689;</span>
+          <h3>Coin-flip starts</h3>
+          <p>Let the coin choose who starts. Animated, fair, and impossible to argue with.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="friends-strip">
+      <div>
+        <p class="eyebrow">Built around your friend list</p>
+        <h2>Your friends are one click away.</h2>
+        <p>Join a friend's open room, invite them from the lobby, or send a request from matchmaking. Fewer codes, more games.</p>
+      </div>
+      <a id="cta-strip" class="btn gold-btn" href="login.html">Get started</a>
+    </section>
   </main>
 
+  <footer class="site-footer">
+    <span class="brand small-brand">
+      <span class="brand-logo"><span class="stone black"></span><span class="stone white"></span></span>
+      Gomoku
+    </span>
+    <span>Five in a row, on any device.</span>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="sounds.js"></script>
+  <script src="site-banner.js"></script>
+  <script src="rules-dialog.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

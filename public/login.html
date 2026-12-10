@@ -10,39 +10,70 @@
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
-  <a href="index.html" class="back-link">&larr; Front page</a>
   <main class="card">
     <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
-    <h1>Five in a Row</h1>
+    <h1 data-i18n="login.title">Five in a Row</h1>
 
     <div class="tabs">
-      <button type="button" id="tab-login" class="tab active">Log in</button>
-      <button type="button" id="tab-register" class="tab">Create account</button>
+      <button type="button" id="tab-login" class="tab active" data-i18n="login.login">Log in</button>
+      <button type="button" id="tab-register" class="tab" data-i18n="login.register">Create account</button>
       <div class="tab-indicator"></div>
     </div>
 
     <form id="form" novalidate>
-      <label for="username">Username</label>
+      <label for="username" data-i18n="login.username">Username</label>
       <input id="username" type="text" autocomplete="username" maxlength="20" autofocus>
 
-      <label for="password">Password</label>
+      <label for="password" data-i18n="login.password">Password</label>
       <div class="pw">
         <input id="password" type="password" autocomplete="current-password" maxlength="128">
-        <button type="button" id="toggle" class="ghost">Show</button>
+        <button type="button" id="toggle" class="ghost" data-i18n="login.show">Show</button>
       </div>
 
-      <div id="confirm-row" hidden>
-        <label for="confirm">Repeat password</label>
+      <div id="confirm-row">
+        <label for="confirm" data-i18n="login.confirm">Repeat password</label>
         <input id="confirm" type="password" autocomplete="new-password" maxlength="128">
+      </div>
+
+      <div id="email-row" inert>
+        <label for="email" data-i18n="login.email">Email</label>
+        <input id="email" type="email" autocomplete="email" maxlength="254" inputmode="email" autocapitalize="off" spellcheck="false">
+        <p class="hint" data-i18n="login.emailHint">We send a 6-digit code to this address before the account is made.</p>
+      </div>
+
+      <button type="button" id="skip-email" class="link skip-email" hidden>Don't use email for now</button>
+
+      <div id="code-panel" inert>
+        <p class="code-lede">
+          <span data-i18n="login.codeSent">We sent a 6-digit code to</span>
+          <strong id="code-email"></strong>
+        </p>
+        <div class="otp" id="otp" role="group" aria-label="6-digit verification code">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1 of 6">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 2 of 6">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 3 of 6">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 4 of 6">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 5 of 6">
+          <input class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 6 of 6">
+        </div>
+        <div class="meta-row">
+          <span id="expiry" class="meta" aria-live="off"></span>
+          <button type="button" id="resend" class="link" disabled>Resend code</button>
+        </div>
+        <button type="button" id="back-edit" class="link back-edit" data-i18n="login.backEdit">Use a different email</button>
       </div>
 
       <p id="error" role="alert"></p>
       <button type="submit" id="submit" class="primary">Log in</button>
     </form>
 
-    <p id="mode-note" class="note">Username: 3-20 letters, numbers or _. Password: at least 8 characters.</p>
+    <p id="mode-note" class="note" data-i18n="login.note">Username: 3-20 letters, numbers or _. Password: at least 8 characters.</p>
+    <p class="back-home"><a href="index.html" data-i18n="login.back">&larr; Back to front page</a></p>
   </main>
   <script src="api.js"></script>
+  <script src="i18n.js"></script>
+  <script src="sounds.js"></script>
   <script src="login.js"></script>
+  <script src="site-banner.js"></script>
 </body>
 </html>

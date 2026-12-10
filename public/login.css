@@ -3,6 +3,35 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+/* Smooth cross-fade between pages (cross-document view transitions), the same as
+   in style.css: login.html does not load style.css. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: pageLeave 0.22s ease both;
+}
+
+::view-transition-new(root) {
+  animation: pageEnter 0.3s ease both;
+}
+
+@keyframes pageLeave {
+  to { opacity: 0; transform: translateY(-6px) scale(0.995); }
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.995); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 /* Smooth fade-in when switching between login/signup. */
 @keyframes pageFadeIn {
   from { opacity: 0; }
@@ -76,6 +105,140 @@ input:focus { outline: 2px solid #e2a84b; outline-offset: 1px; }
 .pw { display: flex; gap: 6px; }
 .pw input { flex: 1; }
 
+/* The "Repeat password" row slides open instead of popping in and resizing the card. */
+#confirm-row {
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.28s ease, opacity 0.22s ease;
+}
+
+#confirm-row.open {
+  max-height: 110px;
+  opacity: 1;
+}
+
+/* The email row (create account only) slides open the same way. */
+#email-row {
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.28s ease, opacity 0.22s ease;
+}
+
+#email-row.open {
+  max-height: 170px;
+  opacity: 1;
+}
+
+.hint { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: #bfa986; }
+
+/* The 6-digit code step, shown under the form once the email is sent. */
+#code-panel {
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.3s ease, opacity 0.25s ease, margin 0.3s ease;
+}
+
+#code-panel.open {
+  max-height: 340px;
+  margin-top: 14px;
+  opacity: 1;
+}
+
+.code-lede { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: #e8d6bb; }
+.code-lede strong { color: #f0e2c8; overflow-wrap: anywhere; }
+
+.otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+
+.otp .otp-input {
+  height: 52px;
+  padding: 0;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 22px;
+  font-weight: bold;
+  background: #2b2118;
+  color: #f0e2c8;
+  border: 1px solid #8b5a2b;
+  border-radius: 8px;
+}
+
+.otp .otp-input:focus { outline: 2px solid #e2a84b; outline-offset: 1px; border-color: #e2a84b; }
+.otp .otp-input.filled { border-color: #e2a84b; }
+
+.otp.error { animation: otpShake 0.4s ease; }
+
+@keyframes otpShake {
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 18px;
+}
+
+.meta { font-size: 12px; color: #bfa986; font-variant-numeric: tabular-nums; }
+.meta.is-expired { color: #ff9d8a; }
+
+.link {
+  padding: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: bold;
+  color: #e2a84b;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.link:hover:not(:disabled) { text-decoration: underline; }
+.link:disabled { color: #8b7a63; cursor: default; font-weight: normal; }
+
+.back-edit { display: block; margin-top: 10px; }
+
+.skip-email { display: block; margin: 10px 0 0; }
+
+/* The submit button gives a tiny bump when its label changes (Log in / Create account). */
+.primary.bump {
+  animation: submitBump 0.25s ease;
+}
+
+@keyframes submitBump {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.02); }
+  100% { transform: none; }
+}
+
+@media (max-width: 420px) {
+  .otp { gap: 5px; }
+  .otp .otp-input { height: 46px; font-size: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #confirm-row,
+  #email-row,
+  #code-panel {
+    transition: none;
+  }
+
+  .primary.bump,
+  .otp.error {
+    animation: none;
+  }
+}
+
 button { font-family: inherit; cursor: pointer; }
 .ghost {
   padding: 0 12px; font-size: 14px; color: #e8d6bb;
@@ -99,30 +262,12 @@ button { font-family: inherit; cursor: pointer; }
 
 .note { margin: 14px 0 0; font-size: 12px; text-align: center; color: #bfa986; }
 
-/* Back button in the top left corner of every page */
-.back-link {
-  position: fixed;
-  top: 8px;
-  left: 10px;
-  z-index: 10;
-
-  display: inline-block;
-  padding: 4px 12px;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.4;
-  color: #e8d6bb;
+.back-home { margin: 10px 0 0; text-align: center; }
+.back-home a {
+  color: #bfa986;
+  font-size: 13px;
   text-decoration: none;
-
-  background: #3a2a1c;
-  border: 1px solid #8b5a2b;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
-
-.back-link:hover {
-  background: #5a4636;
-  color: #fff;
-  transform: translateX(-2px);
-}
+.back-home a:hover { color: #f0e2c8; border-bottom-color: #8b5a2b; }

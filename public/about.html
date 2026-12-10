@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU - Who are we?</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page">Home</a>
+  </div>
+
+  <article class="card about">
+    <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
+    <h1>Who are we?</h1>
+    <p class="sub">The people who made Gomoku.</p>
+
+    <div id="worker-grid" class="worker-grid"></div>
+
+    <p class="about-foot">Gomoku is made with Node.js, Express and a lot of five-in-a-row.</p>
+  </article>
+
+  <script src="workers.js"></script>
+  <script src="about.js"></script>
+</body>
+</html>

@@ -9,32 +9,17 @@
   <link rel="icon" href="assets/icon.png">
   <!-- style.css makes everything pretty (colors, sizes) -->
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="winner.css">
 </head>
 <body>
 
   <!-- Who is logged in, and the Log out button (filled in by session.js). -->
   <div id="user-bar">
-    <span>&#128100; <strong id="user-name"></strong></span>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <span><strong id="user-name"></strong></span>
     <button id="logout">Log out</button>
   </div>
 
-  <a href="start.html" class="back-link">&larr; Back</a>
-
   <h1>Five in a Row</h1>
-
-  <!-- Both players and their colours (filled in by local.js from the front page). -->
-  <div id="players-bar" class="players">
-    <div class="clock" id="clock-box-black">
-      <span class="chip-stone black"></span>
-      <span class="clock-info"><span class="clock-name" id="name-black"></span><span class="clock-time" id="clock-black">10:00</span></span>
-    </div>
-    <div class="clock" id="clock-box-white">
-      <span class="chip-stone white"></span>
-      <span class="clock-info"><span class="clock-name" id="name-white"></span><span class="clock-time" id="clock-white">10:00</span></span>
-    </div>
-  </div>
-  <p id="starter-note" class="note"></p>
 
   <!-- This line tells us whose turn it is, or who won. -->
   <div id="turn-bar">
@@ -50,13 +35,14 @@
   <!-- Leave the game back to the matchmaking menu. -->
   <button id="back" class="ghost">Back to matchmaking</button>
 
-  <!-- Back to the front page: rules, names and who starts. -->
-  <button id="setup-btn" class="ghost">Change players</button>
-
   <!-- local.js is the "brain" of the game. It must come last. -->
   <script src="api.js"></script>
+  <script src="i18n.js"></script>
+  <script src="avatar.js"></script>
   <script src="session.js"></script>
-  <script src="winner.js"></script>
+  <script src="avatar-picker.js"></script>
+  <script src="sounds.js"></script>
+  <script src="site-banner.js"></script>
   <script src="local.js"></script>
 </body>
 </html>

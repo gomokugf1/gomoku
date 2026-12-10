@@ -10,10 +10,20 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
-const PgSession = require('connect-pg-simple')(session);
-const { getPool } = require('./db');
 const auth = require('./auth');
+const emailAuth = require('./email-auth');
+const friendsRouter = require('./friends');
 const matchesRouter = require('./matches');
+const rankedRouter = require('./ranked');
+const ratings = require('./ratings');
+const profiles = require('./profiles');
+const menuRouter = require('./menu');
+const tournamentsRouter = require('./tournaments');
+const accountRouter = require('./account');
+const feedbackRouter = require('./feedback');
+const changelogRouter = require('./changelog');
+const maintenance = require('./maintenance');
+const backup = require('./backup');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -41,11 +51,6 @@ app.use(session({
   secret,
   resave: false,
   saveUninitialized: false,
-  store: new PgSession({
-    pool: getPool(),
-    tableName: 'user_sessions',
-    createTableIfMissing: false,
-  }),
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
@@ -57,8 +62,77 @@ app.use(session({
 app.use(express.json({ limit: '10kb' }));
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
+// A deleted account cannot keep using its old session.
+app.use('/api', (req, res, next) => {
+  const username = req.session && req.session.user && req.session.user.username;
+  const gone = username && auth.isGone(username);
+  if (!gone) return next();
+  req.session.destroy(() => res.status(401).json({ error: 'This account no longer exists.' }));
+});
+
+// Every logged-in request counts as "seen", so friends can show who is online.
+app.use('/api', (req, res, next) => {
+  if (req.session && req.session.user) friendsRouter.touch(req.session.user.username);
+  next();
+});
+
+// While a player is in the ranked queue or a ranked game, they cannot create, join or be invited to
+// other rooms. (The browser greys these out too, this is the real lock.)
+const CASUAL_ENTRY = /^\/(matchmaking\/find|match|match\/bot|match\/join|friends\/invite|friends\/invites\/[^/]+\/join)\/?$/;
+app.use('/api', (req, res, next) => {
+  if (req.method === 'POST' && req.session && req.session.user && CASUAL_ENTRY.test(req.path)) {
+    const reason = rankedRouter.busyReason(req.session.user.username);
+    if (reason) return res.status(409).json({ error: reason });
+  }
+  next();
+});
+
+// While maintenance is on, no NEW game can start (running games continue).
+const GAME_START = /^\/(matchmaking\/find|match|match\/join|match\/bot|ranked\/queue|friends\/invite|friends\/invites\/[^/]+\/join|tournaments\/[^/]+\/(start|next-round|ready))\/?$/;
+app.use('/api', (req, res, next) => {
+  if (req.method !== 'POST' || !maintenance.isMaintenance() || !GAME_START.test(req.path)) return next();
+  res.status(503).json({ error: 'The site is restarting soon, so no new game can start. Please wait a moment.' });
+});
+
+app.use(emailAuth.router);       // /api/register/request-code /api/register/resend
 app.use(auth.router);            // /api/register /api/login /api/logout /api/me
+
+// Profile pictures: a small preset id, or null for "use my first letter".
+app.post('/api/profile/avatar', auth.requireAuth, (req, res) => {
+  const username = req.session.user.username;
+  const result = profiles.setAvatar(username, req.body && req.body.avatar);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json({ user: { username, avatar: result.avatar } });
+});
+
+app.use(menuRouter.router);      // /api/menu (friends + lobbies + live in one request)
+app.use(friendsRouter.router);   // /api/friends/...
 app.use(matchesRouter);          // /api/matchmaking/... /api/match/...
+app.use(rankedRouter);           // /api/ranked/... (competitive matchmaking, Elo)
+app.use(tournamentsRouter.router); // /api/tournaments/... (knockout tournaments)
+app.use(accountRouter.router);     // /api/account/... (password, username, delete my account)
+app.use(feedbackRouter.router);     // /api/feedback/... (anonymous ideas)
+app.use(changelogRouter.router);    // /api/changelog/... (the news list)
+app.use(maintenance.router);      // /api/site-status /api/site/... (announcement, restart)
+app.use(backup.router);          // /api/admin/... (backups, needs ADMIN_TOKEN)
+
+// The leaderboard: top players by Elo, your own rank (even if you are not in the top) and the latest games.
+app.get('/api/leaderboard', auth.requireAuth, (req, res) => {
+  res.json(ratings.leaderboard(req.query.limit, req.session.user.username));
+});
+
+// A player's public profile card: Elo, rank, record, tournaments and latest games.
+// (Opened by clicking a username in the friend list.)
+app.get('/api/profile/:username', auth.requireAuth, (req, res) => {
+  const username = String(req.params.username || '');
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'That is not a valid player name.' });
+  const rating = ratings.profile(username);
+  res.json({
+    user: { username: rating.username, avatar: profiles.getAvatar(username), online: friendsRouter.isOnline(username) },
+    rating,
+    tournaments: tournamentsRouter.historyFor(username),
+  });
+});
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
@@ -71,6 +145,13 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: status === 500 ? 'Server error. Please try again.' : 'Bad request.' });
 });
 
-app.listen(PORT, () => {
-  console.log('GOMOKU server on http://localhost:' + PORT + '  (accounts: ' + auth.storeDescription + ')');
+// Everything that keeps data in PostgreSQL loads it before the server listens.
+Promise.all([ratings.init(), auth.init(), friendsRouter.init(), profiles.init(), feedbackRouter.init(), changelogRouter.init()]).then(() => {
+  app.listen(PORT, () => {
+    console.log('GOMOKU server on http://localhost:' + PORT + '  (accounts: ' + auth.storeDescription + ')');
+    backup.start();
+  });
+}, (err) => {
+  console.error('Cannot start: could not load the data from PostgreSQL:', err.message);
+  process.exit(1);
 });

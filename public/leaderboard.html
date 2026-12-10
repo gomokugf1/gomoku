@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- leaderboard.html: the ranked Elo leaderboard (top players, your own rank, latest ranked games). -->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU &middot; Leaderboard</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="leaderboard.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <span><strong id="user-name"></strong></span>
+    <button id="logout">Log out</button>
+  </div>
+
+  <main class="lb-wrap">
+    <section class="card lb-card">
+      <h1>&#127942; Leaderboard</h1>
+      <p class="sub">Competitive (ranked) games only. Everybody starts at 1000 Elo.</p>
+
+      <div id="lb-me" class="lb-me" hidden></div>
+
+      <div class="lb-scroll">
+        <table class="lb-table" aria-label="Leaderboard" data-limit="100">
+          <thead>
+            <tr><th>#</th><th class="left">Player</th><th>Elo</th><th>W</th><th>L</th><th>D</th><th>Win %</th></tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+      <p id="lb-empty" class="sub" hidden>Nobody has played a ranked game yet. Be the first!</p>
+      <p id="lb-note" class="note" role="alert"></p>
+      <p id="lb-total" class="sub"></p>
+
+      <div class="row">
+        <a class="btn-link" href="matchmaking.html">&larr; Back to matchmaking</a>
+      </div>
+    </section>
+
+    <section class="card lb-card">
+      <h2>Latest ranked games</h2>
+      <div id="lb-recent" class="lb-recent"></div>
+      <p id="lb-recent-empty" class="sub" hidden>No games yet.</p>
+    </section>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="avatar.js"></script>
+  <script src="session.js"></script>
+  <script src="avatar-picker.js"></script>
+  <script src="i18n.js"></script>
+  <script src="sounds.js"></script>
+  <script src="site-banner.js"></script>
+  <script src="leaderboard.js"></script>
+</body>
+</html>

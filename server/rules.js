@@ -15,6 +15,7 @@ function createBoard() {
 // `match` needs: status, turn, board.  `color` is the colour of the player who clicked.
 function legalMoveError(match, color, row, col) {
   if (match.status === 'waiting') return 'Waiting for a second player.';
+  if (match.status === 'ready') return 'The host has not started the game yet.';
   if (match.status === 'finished') return 'The game is over.';
   if (match.status !== 'playing') return 'This match is not running.';
   if (match.turn !== color) return "It's not your turn yet.";

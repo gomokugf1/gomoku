@@ -6,17 +6,17 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test test/rules.test.js"
+    "restore": "node server/restore.js",
+    "test": "node --test test/rules.test.js test/settings.test.js test/matches.test.js test/ratings.test.js test/ranked.test.js test/leaderboard.test.js test/tournaments.test.js test/bot.test.js test/changelog.test.js test/email-auth.test.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "bcrypt": "^6.0.0",
-    "connect-pg-simple": "^10.0.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
+    "nodemailer": "^10.6.6",
     "pg": "^8.13.1"
   }
 }

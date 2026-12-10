@@ -10,31 +10,19 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="game.css">
-  <link rel="stylesheet" href="winner.css">
+  <link rel="stylesheet" href="profile-card.css">
 </head>
 <body>
 
   <div id="user-bar">
-    <span>&#128100; <strong id="user-name"></strong></span>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <span><strong id="user-name"></strong></span>
     <button id="logout">Log out</button>
   </div>
 
-  <button type="button" id="back-top" class="back-link">&larr; Back</button>
-
   <h1>Five in a Row</h1>
 
-  <!-- both players with their chess clocks (filled in by game.js) -->
-  <div id="players" class="players">
-    <div class="clock" id="clock-box-black">
-      <span class="chip-stone black"></span>
-      <span class="clock-info"><span class="clock-name" id="name-black"></span><span class="clock-time" id="clock-black">&ndash;:&ndash;&ndash;</span></span>
-    </div>
-    <div class="clock" id="clock-box-white">
-      <span class="chip-stone white"></span>
-      <span class="clock-info"><span class="clock-name" id="name-white"></span><span class="clock-time" id="clock-white">&ndash;:&ndash;&ndash;</span></span>
-    </div>
-  </div>
-  <p id="starter-note" class="note"></p>
+  <div id="players" class="players"></div>
 
   <!-- whose turn it is (stone + text) -->
   <div id="turn-bar">
@@ -42,8 +30,17 @@
     <span id="turn-text">Connecting…</span>
   </div>
 
+  <!-- the game stopwatch, counts up from 00:00 (the host can switch it off in the lobby) -->
+  <div id="timer-bar" hidden>&#9201; <span id="timer">00:00</span></div>
+
+  <!-- round x of n and the match score (hidden for one-round games) -->
+  <div id="round-bar" hidden></div>
+
   <!-- game.js fills the board with 361 squares -->
   <div id="board"></div>
+
+  <!-- how many people are watching (and "you are watching" for a spectator) -->
+  <div id="watch-bar" hidden></div>
 
   <!-- messages and errors, in plain words -->
   <div id="message" role="alert"></div>
@@ -51,12 +48,48 @@
   <div class="row center">
     <button id="restart" class="primary">Restart</button>
     <button id="leave" class="ghost">Leave</button>
+    <button id="rules-btn" type="button" class="ghost" data-rules>&#128214; Rules</button>
   </div>
   <div id="restart-status" class="restart-status"></div>
 
+  <!-- coin flip (only shown when the host chose "Random" as the starter) -->
+  <div id="coin-overlay" hidden>
+    <div class="coin-scene">
+      <div id="coin">
+        <div class="coin-face front"><small>Host</small><span id="coin-host"></span></div>
+        <div class="coin-face back"><small>Guest</small><span id="coin-guest"></span></div>
+      </div>
+    </div>
+    <p id="coin-text">Flipping the coin…</p>
+  </div>
+
+  <!-- Win / lose / draw celebration. game.js fills in the words and confetti. -->
+  <div id="result-overlay" class="result-overlay" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div id="result-card" class="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div id="result-emblem" class="result-emblem" aria-hidden="true">&#127942;</div>
+      <h2 id="result-title">You win!</h2>
+      <p id="result-sub"></p>
+      <p id="result-stats" class="result-stats"></p>
+      <!-- ranked games only: "Elo 1000 -> 1016 (+16)" -->
+      <div id="result-elo" class="result-elo" hidden></div>
+      <div class="result-actions">
+        <button type="button" id="result-again" class="primary">Play again</button>
+        <button type="button" id="result-close" class="ghost">View board</button>
+        <button type="button" id="result-leave" class="ghost">Main menu</button>
+      </div>
+    </div>
+  </div>
+
   <script src="api.js"></script>
+  <script src="sounds.js"></script>
+  <script src="i18n.js"></script>
+  <script src="avatar.js"></script>
   <script src="session.js"></script>
-  <script src="winner.js"></script>
+  <script src="avatar-picker.js"></script>
+  <script src="profile-card.js"></script>
+  <script src="rules-dialog.js"></script>
+  <script src="site-banner.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

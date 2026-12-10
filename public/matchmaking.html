@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- matchmaking.html: quick match, or make / join a room with a code. -->
+<!-- matchmaking.html: competitive (ranked) matchmaking, quick match, public/private rooms or a code, the open-lobby list, live games to watch, and the friend list. -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -9,41 +9,323 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="matchmaking.css">
+  <link rel="stylesheet" href="leaderboard.css">
+  <link rel="stylesheet" href="tournament.css">
+  <link rel="stylesheet" href="profile-card.css">
+  <link rel="stylesheet" href="account-dialog.css">
 </head>
 <body>
 
   <div id="user-bar">
-    <span>&#128100; <strong id="user-name"></strong></span>
-    <button id="logout">Log out</button>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <span><strong id="user-name"></strong></span>
+    <button type="button" id="account-btn" data-i18n="common.account">Account</button>
+    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page" data-i18n="common.home">Home</a>
+    <button id="logout" data-i18n="common.logout">Log out</button>
   </div>
 
-  <a href="index.html" class="back-link">&larr; Front page</a>
+  <div class="matchmaking-wrap">
 
-  <main class="card">
-    <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
-    <h1>Five in a Row</h1>
-    <h2>Matchmaking</h2>
-    <p class="sub">Play the next free player, or make a room and share its code.</p>
+  <div class="play-col">
 
-    <div class="row">
-      <button type="button" id="find" class="primary">Find a match</button>
-      <button type="button" id="create">Create a room</button>
+    <!-- Tabs for the main sections. The cards inside each one can be dragged around. -->
+    <div class="tabs-row">
+      <nav class="play-tabs" role="tablist" aria-label="Matchmaking sections">
+        <span class="play-tab-indicator" aria-hidden="true"></span>
+        <button type="button" id="tab-play" class="play-tab on" role="tab" aria-selected="true" aria-controls="panel-play">&#127918; <span data-i18n="tab.play">Play</span></button>
+        <button type="button" id="tab-news" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-news">&#128227; <span data-i18n="tab.news">News</span></button>
+        <button type="button" id="tab-tournament" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-tournament">&#127942; <span data-i18n="tab.tournament">Tournament</span></button>
+        <button type="button" id="tab-spectator" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-spectator">&#128065; <span data-i18n="tab.spectator">Spectator</span></button>
+        <button type="button" id="tab-leaderboard" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-leaderboard">&#128202; <span data-i18n="tab.leaderboard">Leaderboard</span></button>
+        <button type="button" id="tab-friends" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-friends">&#128101; <span data-i18n="tab.friends">Friends</span></button>
+        <button type="button" id="tab-feedback" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-feedback">&#128161; <span data-i18n="tab.feedback">Feedback</span></button>
+      </nav>
+      <button type="button" id="reset-layout" class="layout-reset" title="Reset the card layout" aria-label="Reset the card layout">&#8634;</button>
     </div>
 
-    <div class="row">
-      <input id="code" type="text" placeholder="Room code" maxlength="8" autocomplete="off" aria-label="Room code">
-      <button type="button" id="join">Join room</button>
+    <div id="panel-play" class="play-panel" role="tabpanel" aria-labelledby="tab-play" data-sortable="play">
+
+    <!-- Competitive: one button, the server finds an opponent with a close Elo. No invites, no codes. -->
+    <section class="card ranked-card" id="ranked-card" aria-labelledby="ranked-title" data-card="competitive">
+      <div class="ranked-head">
+        <h2 id="ranked-title">&#127942; <span data-i18n="mm.ranked">Ranked</span></h2>
+        <span class="elo-badge" title="Your Elo rating"><small>Elo</small> <strong id="ranked-elo">1000</strong></span>
+      </div>
+      <p id="ranked-record" class="sub"></p>
+
+      <div id="ranked-idle">
+        <p class="sub" data-i18n="mm.rankedSub">A ranked 1v1 against a player with a similar rating. Win to gain Elo, lose and you drop. You cannot invite friends or pick your opponent.</p>
+        <div class="row">
+          <button type="button" id="ranked-start" class="primary" data-i18n="action.startMatchmaking">Start matchmaking</button>
+        </div>
+      </div>
+
+      <div id="ranked-searching" class="ranked-searching" hidden>
+        <div class="ranked-spinner" aria-hidden="true"></div>
+        <div class="ranked-search-info">
+          <strong>Searching for an opponent&hellip;</strong>
+          <span id="ranked-timer" class="ranked-timer">0:00</span>
+          <span id="ranked-range" class="sub"></span>
+        </div>
+        <button type="button" id="ranked-cancel" class="ghost">Cancel</button>
+      </div>
+
+      <p id="ranked-note" class="note" role="alert"></p>
+    </section>
+
+    <main class="card play-card lock-when-ranked" data-card="play">
+      <div class="play-hero">
+        <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
+        <div class="play-hero-text">
+          <h1 data-i18n="mm.casual">Casual</h1>
+          <p class="sub">Play against a stranger, a friend, or someone next to you.</p>
+        </div>
+      </div>
+
+      <div class="play-grid">
+
+        <section class="play-block">
+          <h2 data-i18n="mm.quick">Quick match</h2>
+          <p class="sub" data-i18n="mm.quickSub">Get paired with the next free player.</p>
+          <button type="button" id="find" class="primary" data-i18n="action.find">Find a match</button>
+        </section>
+
+        <section class="play-block">
+          <h2 data-i18n="mm.room">Create a room</h2>
+          <div class="vis" role="group" aria-label="Who can find the room">
+            <button type="button" id="vis-public" class="vis-btn on" aria-pressed="true">&#127760; <span data-i18n="action.public">Public</span></button>
+            <button type="button" id="vis-private" class="vis-btn" aria-pressed="false">&#128274; <span data-i18n="action.private">Private</span></button>
+          </div>
+          <p id="vis-hint" class="note"></p>
+          <button type="button" id="create" data-i18n="action.createRoom">Create a room</button>
+        </section>
+
+        <section class="play-block">
+          <h2 data-i18n="mm.code">Join with a code</h2>
+          <p class="sub" data-i18n="mm.codeSub">A friend gave you a room code.</p>
+          <div class="join-row">
+            <input id="code" type="text" placeholder="Room code" maxlength="8" autocomplete="off" aria-label="Room code">
+            <button type="button" id="join" data-i18n="action.joinRoom">Join room</button>
+          </div>
+        </section>
+
+        <section class="play-block">
+          <h2 data-i18n="mm.practice">Practice</h2>
+          <p class="sub" data-i18n="mm.practiceSub">Against the computer, or two players here.</p>
+          <button type="button" id="play-bot" class="primary" data-i18n="action.playBot">Play the computer</button>
+          <button type="button" id="local" class="ghost" data-i18n="action.local">2 players on this computer</button>
+        </section>
+
+      </div>
+
+      <p id="note" class="note" role="alert"></p>
+    </main>
+
+    <section class="card lock-when-ranked" data-card="lobbies">
+      <div class="list-head">
+        <h2 data-i18n="mm.lobbies">Open lobbies</h2>
+        <small class="sub" data-i18n="mm.lobbiesSub">Public rooms waiting for a second player</small>
+      </div>
+      <div id="lobby-list" class="list"></div>
+    </section>
+
+    </div><!-- /panel-play -->
+
+    <!-- Tournament tab: your own match first, then create / join knockout tournaments. -->
+    <div id="panel-tournament" class="play-panel lock-when-ranked" role="tabpanel" aria-labelledby="tab-tournament" hidden>
+
+      <div id="tournament-mine"></div>
+
+      <section class="card tournament-card">
+        <div class="list-head">
+          <h2>&#127942; New tournament</h2>
+          <small class="sub">Knockout: 2, 4, 8, 16 or 32 players &mdash; no byes</small>
+        </div>
+        <form id="tournament-create-form" class="tournament-create" autocomplete="off">
+          <input id="tournament-name" type="text" maxlength="30" placeholder="Tournament name"
+                 aria-label="Tournament name">
+          <select id="tournament-size" aria-label="Number of players">
+            <option value="2">2 players</option>
+            <option value="4">4 players</option>
+            <option value="8" selected>8 players</option>
+            <option value="16">16 players</option>
+            <option value="32">32 players</option>
+          </select>
+          <input id="tournament-code" type="text" maxlength="12" placeholder="Join code (empty = public)"
+                 aria-label="Join code">
+          <label class="tournament-check"><input id="tournament-spectate" type="checkbox" checked> Let others watch</label>
+          <button type="submit" class="primary">Create</button>
+        </form>
+        <p id="tournament-note" class="note" role="alert"></p>
+      </section>
+
+      <section class="card tournament-card">
+        <div class="list-head">
+          <h2>Tournaments</h2>
+          <small class="sub">Join an open one, or wait for its host to start</small>
+        </div>
+        <form id="tournament-code-form" class="tournament-create" autocomplete="off">
+          <input id="tournament-code-input" type="text" maxlength="12" placeholder="Join code"
+                 aria-label="Tournament join code">
+          <button type="submit">Join with code</button>
+        </form>
+        <div id="tournament-list" class="tournament-list"></div>
+        <p id="tournament-empty" class="sub" hidden>No tournaments yet. Create the first one!</p>
+      </section>
+
+    </div><!-- /panel-tournament -->
+
+    <!-- Friends tab -->
+    <div id="panel-friends" class="play-panel lock-when-ranked" role="tabpanel" aria-labelledby="tab-friends" hidden>
+      <aside class="card friends-card" aria-labelledby="friends-title" data-card="friends">
+        <div class="friends-head">
+          <h2 id="friends-title" data-i18n="mm.friends">Friends</h2>
+          <span id="friend-count" class="friend-count" title="Friends">0</span>
+          <button type="button" id="friends-refresh" class="icon-btn" aria-label="Refresh friend list" title="Refresh">&#8635;</button>
+        </div>
+
+        <form id="add-friend-form" class="add-friend" autocomplete="off">
+          <input id="add-friend-input" type="text" placeholder="Add a friend by username" maxlength="20"
+                 data-i18n-placeholder="mm.addFriendPlaceholder" aria-label="Friend username">
+          <button type="submit" id="add-friend-btn" data-i18n="mm.add">Add</button>
+        </form>
+
+        <p id="friends-note" class="note" role="alert"></p>
+
+        <div id="friend-requests" class="friend-section" hidden></div>
+
+        <div id="friends-list" class="friend-list"></div>
+
+        <p id="friends-empty" class="friends-empty" data-i18n="mm.noFriends">
+          No friends yet. Add someone above, then invite them with one click.
+        </p>
+      </aside>
     </div>
 
-    <div class="row">
-      <button type="button" id="local" class="ghost">Play on this computer (2 players)</button>
+    <!-- Spectator tab: the public games being played right now -->
+    <div id="panel-spectator" class="play-panel" role="tabpanel" aria-labelledby="tab-spectator" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2 data-i18n="mm.live">Live games</h2>
+          <small class="sub" data-i18n="mm.liveSub">Public games you can watch</small>
+        </div>
+        <div id="live-list" class="list"></div>
+      </section>
     </div>
 
-    <p id="note" class="note" role="alert"></p>
-  </main>
+    <!-- Leaderboard tab -->
+    <div id="panel-leaderboard" class="play-panel" role="tabpanel" aria-labelledby="tab-leaderboard" hidden>
+      <section class="card lb-inline" aria-labelledby="lb-title">
+        <div class="list-head">
+          <h2 id="lb-title">&#127942; <span data-i18n="mm.leaderboard">Leaderboard</span></h2>
+          <small class="sub">Ranked games only</small>
+        </div>
+        <div id="lb-me" class="lb-me" hidden></div>
+        <div class="lb-scroll">
+          <table class="lb-table" aria-label="Leaderboard" data-limit="50">
+            <thead>
+              <tr><th>#</th><th class="left">Player</th><th>Elo</th><th>W</th><th>L</th><th>D</th></tr>
+            </thead>
+            <tbody id="lb-body"></tbody>
+          </table>
+        </div>
+        <p id="lb-empty" class="sub" hidden>Nobody has played a ranked game yet. Be the first!</p>
+        <p id="lb-note" class="note" role="alert"></p>
+        <p id="lb-total" class="sub"></p>
+      </section>
+    </div>
+
+    <!-- News tab: what the owner changed. No name is shown. -->
+    <div id="panel-news" class="play-panel" role="tabpanel" aria-labelledby="tab-news" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>&#128227; What's new</h2>
+          <small class="sub">Changes and news</small>
+        </div>
+        <div id="news-list" class="news-list"></div>
+        <p id="news-empty" class="sub" hidden>Nothing published yet.</p>
+
+        <form id="news-form" class="news-form" autocomplete="off" hidden>
+          <input id="news-title" type="text" maxlength="80" placeholder="Title" aria-label="Title">
+          <textarea id="news-text" maxlength="2000" rows="3" placeholder="What changed?" aria-label="What changed"></textarea>
+          <button type="submit" class="primary">Publish</button>
+        </form>
+        <p id="news-note" class="note" role="alert"></p>
+      </section>
+    </div>
+
+    <!-- Feedback tab: always anonymous -->
+    <div id="panel-feedback" class="play-panel" role="tabpanel" aria-labelledby="tab-feedback" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>&#128161; Feedback</h2>
+          <small class="sub">Tell us what to fix, add or remove</small>
+        </div>
+        <form id="feedback-form" class="feedback-form" autocomplete="off">
+          <select id="feedback-kind" aria-label="Kind of feedback">
+            <option value="bug">Something is broken</option>
+            <option value="add">Please add&hellip;</option>
+            <option value="remove">Please remove&hellip;</option>
+            <option value="other">Other</option>
+          </select>
+          <textarea id="feedback-text" maxlength="500" rows="3" placeholder="What should change?"
+                    aria-label="Your feedback"></textarea>
+          <button type="submit" class="primary">Send feedback</button>
+        </form>
+        <p id="feedback-note" class="note" role="alert"></p>
+      </section>
+
+      <section class="card">
+        <div class="list-head">
+          <h2>What people asked for</h2>
+          <small class="sub">Anonymous &mdash; names are never shown</small>
+        </div>
+        <div id="feedback-list" class="feedback-list"></div>
+        <p id="feedback-empty" class="sub" hidden>Nothing yet. Be the first!</p>
+      </section>
+    </div>
+
+  </div>
+
+  <!-- A friend invited you to a room; this slides up from the bottom. -->
+  <div id="invite-toast" class="invite-toast lock-when-ranked" hidden role="alert">
+    <span class="invite-toast-icon" aria-hidden="true">&#9993;&#65039;</span>
+    <div class="invite-toast-body">
+      <strong id="invite-from"></strong>
+      <span>invites you to a match</span>
+    </div>
+    <button type="button" id="invite-accept" class="primary small">Join</button>
+    <button type="button" id="invite-dismiss" class="ghost small">Not now</button>
+  </div>
+
+  <!-- A ranked match was found: both players must accept within 10 seconds. -->
+  <div id="accept-overlay" class="accept-overlay" hidden>
+    <div class="accept-card" role="dialog" aria-modal="true" aria-labelledby="accept-title">
+      <h2 id="accept-title">&#9876;&#65039; Match found!</h2>
+      <p id="accept-opponent" class="accept-opponent"></p>
+      <div class="accept-ring"><span id="accept-count">10</span></div>
+      <div class="accept-bar"><div id="accept-bar-fill"></div></div>
+      <p id="accept-state" class="sub"></p>
+      <div class="accept-actions">
+        <button type="button" id="accept-btn" class="primary">Accept</button>
+        <button type="button" id="accept-decline" class="ghost">Decline</button>
+      </div>
+    </div>
+  </div>
 
   <script src="api.js"></script>
-  <script src="session.js"></script>
+  <script src="i18n.js"></script>
+  <script src="sounds.js"></script>
+  <script src="avatar.js"></script>  <script src="session.js"></script>
+  <script src="avatar-picker.js"></script>
+  <script src="profile-card.js"></script>
+  <script src="account-dialog.js"></script>
   <script src="matchmaking.js"></script>
+  <script src="leaderboard.js"></script>
+  <script src="tournament.js"></script>
+  <script src="feedback.js"></script>
+  <script src="news.js"></script>
+  <script src="site-banner.js"></script>
+  <script src="drag-layout.js"></script>
 </body>
 </html>

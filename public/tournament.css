@@ -1,0 +1,689 @@
+/* tournament.css: the Play / Tournament tabs and the knockout tournament cards. */
+
+/* ---------- THE TABS ---------- */
+
+/* the tab bar and the layout-reset button next to it */
+.tabs-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.play-tabs {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid #5a3a1a;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* the gold pill that slides under the active tab */
+.play-tab-indicator {
+  position: absolute;
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(140deg, #ffd97a, #e2a84b);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.28s ease,
+    height 0.28s ease,
+    opacity 0.2s ease;
+}
+
+/* the small button next to the tabs that puts the cards back in order */
+.layout-reset {
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid #5a3a1a;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #8a7a66;
+  font-size: 16px;
+}
+
+.layout-reset:hover:not(:disabled) {
+  border-color: #f0b95b;
+  background: rgba(240, 185, 91, 0.12);
+  color: #ffd97a;
+  transform: none;
+  box-shadow: none;
+}
+
+.play-tab {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #cfc0a9;
+  font-size: 15px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.play-tab:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.play-tab:hover:not(:disabled) {
+  background: rgba(240, 185, 91, 0.12);
+  color: #ffd97a;
+}
+
+.play-tab.on,
+.play-tab.on:hover:not(:disabled) {
+  background: transparent;
+  color: #2b1a0a;
+  font-weight: bold;
+  box-shadow: none;
+}
+
+.play-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  /* opacity only: a transform here would stay (fill mode) and break position:fixed */
+  animation: tabPanelIn 0.22s ease;
+}
+
+.play-panel[hidden] {
+  display: none;
+}
+
+/* the panel that appears when a tab is switched */
+@keyframes tabPanelIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------- TOURNAMENT CARDS ---------- */
+
+.tournament-card {
+  animation: pageFadeIn 0.45s ease backwards;
+}
+
+.tournament-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tournament-create input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* selects inside these forms are styled globally in style.css; they only must not grow */
+.tournament-create select,
+.tourney-edit select {
+  flex: none;
+}
+
+.tourney-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed #5a3a1a;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.tourney-edit input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.tournament-create.busy button {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* a checkbox with its label, inside the create/edit forms */
+.tournament-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cfc0a9;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tournament-check input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: #e2a84b;
+}
+
+.tournament-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tourney-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #5a3a1a;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+  text-align: left;
+  animation: pageFadeIn 0.35s ease backwards;
+}
+
+.tourney-item.joined {
+  border-color: rgba(240, 185, 91, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(240, 185, 91, 0.12);
+}
+
+.tourney-item.done {
+  opacity: 0.8;
+}
+
+.tourney-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tourney-name {
+  font-size: 17px;
+  color: #ffd97a;
+}
+
+.tourney-count {
+  margin-left: auto;
+  color: #cfc0a9;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tourney-status {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.tourney-status.open {
+  border: 1px solid rgba(76, 175, 80, 0.45);
+  background: rgba(76, 175, 80, 0.18);
+  color: #8fe08f;
+}
+
+.tourney-status.running {
+  border: 1px solid rgba(240, 185, 91, 0.5);
+  background: rgba(240, 185, 91, 0.16);
+  color: #ffd97a;
+}
+
+.tourney-status.done {
+  border: 1px solid #5a3a1a;
+  background: rgba(255, 255, 255, 0.06);
+  color: #a99a86;
+}
+
+.tourney-status.demo {
+  border: 1px solid #4a3523;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a99a86;
+}
+
+/* bot players only exist to preview a tournament */
+.tourney-player.bot {
+  border-style: dashed;
+  opacity: 0.9;
+}
+
+.bot-tag {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #8a7a66;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.tourney-status.closed {
+  border: 1px solid #8b5a2b;
+  background: rgba(139, 90, 43, 0.2);
+  color: #e0c39a;
+}
+
+/* the small x on a player (host only) */
+.kick-btn {
+  padding: 0 5px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #8a7a66;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kick-btn:hover:not(:disabled) {
+  background: rgba(192, 57, 43, 0.25);
+  color: #f29b90;
+  transform: none;
+  box-shadow: none;
+}
+
+button.danger {
+  border: 1px solid rgba(192, 57, 43, 0.5);
+  background: rgba(192, 57, 43, 0.12);
+  color: #f29b90;
+}
+
+button.danger:hover:not(:disabled) {
+  background: rgba(192, 57, 43, 0.3);
+  color: #ffd0c9;
+}
+
+.tourney-host {
+  color: #8a7a66;
+  font-size: 12px;
+}
+
+.tourney-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tourney-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border: 1px dashed rgba(240, 185, 91, 0.5);
+  border-radius: 999px;
+  color: #ffd97a;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.tourney-code strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1.5px;
+}
+
+button.tiny {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.tourney-hint {
+  margin: 0;
+  color: #8a7a66;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.tourney-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tourney-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 2px;
+  border: 1px solid #4a3523;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f0e2c8;
+  font-size: 12px;
+}
+
+.tourney-player .pavatar {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.tourney-player-elo {
+  color: #ffd97a;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.tourney-player-elo::before {
+  content: 'Elo ';
+  color: #8a7a66;
+  font-size: 10px;
+  font-weight: normal;
+}
+
+/* drag-and-drop (or click-click) seeding for the host */
+.tourney-item .seedable {
+  cursor: grab;
+  user-select: none;
+  border-radius: 6px;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.tourney-item .seedable:hover {
+  background: rgba(240, 185, 91, 0.12);
+}
+
+.tourney-item .dragging {
+  opacity: 0.45;
+}
+
+.tourney-item .drop-target {
+  background: rgba(240, 185, 91, 0.22);
+  transform: scale(1.03);
+}
+
+.tourney-item .selected {
+  background: rgba(240, 185, 91, 0.2);
+  box-shadow: 0 0 0 2px rgba(240, 185, 91, 0.35);
+}
+
+/* first round preview while the host seeds */
+.tourney-preview {
+  padding: 8px 10px;
+  border: 1px dashed #5a3a1a;
+  border-radius: 10px;
+}
+
+.preview-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 13px;
+}
+
+.preview-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-vs {
+  flex: none;
+  color: #8a7a66;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tourney-you,
+.tourney-champion {
+  margin: 0;
+  color: #cfc0a9;
+  font-size: 13px;
+}
+
+.tourney-you.live,
+.tourney-champion {
+  color: #ffd97a;
+  font-weight: bold;
+}
+
+.tourney-you.out {
+  color: #c98b8b;
+}
+
+.tourney-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* your current match, at the top of the tab */
+.tourney-mine-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-color: #f0b95b;
+  background: linear-gradient(160deg, #3a2716, #2c1e15 60%);
+}
+
+.tourney-mine-card h2 {
+  margin: 0;
+}
+
+.tourney-mine-card .sub {
+  margin: 0;
+}
+
+/* ---------- THE BRACKET ---------- */
+
+.bracket {
+  position: relative;
+  display: flex;
+  gap: clamp(12px, 2vw, 30px);
+  padding: 4px 2px 6px;
+  overflow-x: auto;
+}
+
+/* the connector lines of the chart (an SVG layer, no image) */
+.bracket-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bracket-line {
+  fill: none;
+  stroke: #7a5528;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.bracket-round {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* the matches of a column spread out, so the tree fans out like a real chart */
+.bracket-round-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 8px;
+}
+
+.bracket-round-name {
+  margin: 0;
+  color: #8a7a66;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.bracket-round-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bracket-round-tag {
+  padding: 0 7px;
+  border: 1px solid rgba(240, 185, 91, 0.45);
+  border-radius: 999px;
+  background: rgba(240, 185, 91, 0.16);
+  color: #ffd97a;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.bracket-round-tag.waiting {
+  border-color: #4a3523;
+  background: rgba(255, 255, 255, 0.04);
+  color: #8a7a66;
+}
+
+.bracket-round.active .bracket-round-name {
+  color: #ffd97a;
+}
+
+.bracket-round.done {
+  opacity: 0.85;
+}
+
+.bracket-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.bracket-ready {
+  color: #8a7a66;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.bracket-match.bye {
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+.bracket-match {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #4a3523;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.bracket-match.mine {
+  border-color: rgba(240, 185, 91, 0.55);
+}
+
+.bracket-match.live {
+  box-shadow: 0 0 12px rgba(240, 185, 91, 0.18);
+}
+
+.bracket-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 6px;
+  color: #cfc0a9;
+  font-size: 13px;
+}
+
+.bracket-player .pavatar {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.bracket-player.winner {
+  background: rgba(240, 185, 91, 0.1);
+  color: #ffd97a;
+  font-weight: bold;
+}
+
+.bracket-player.mine .bracket-name {
+  text-decoration: underline dotted;
+}
+
+.bracket-player.tbd .bracket-name {
+  color: #8a7a66;
+  font-style: italic;
+}
+
+.bracket-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bracket-player .pavatar {
+  flex: none;
+}
+
+.bracket-elo {
+  flex: none;
+  margin-left: auto;
+  color: #8a7a66;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bracket-player.winner .bracket-elo {
+  color: #ffd97a;
+}
+
+.bracket-check {
+  color: #8fe08f;
+  font-weight: bold;
+}
+
+.bracket-state {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: #ffd97a;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+  .play-tab {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+
+  .bracket-round {
+    flex-basis: 150px;
+    min-width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tournament-card,
+  .tourney-item,
+  .play-panel {
+    animation: none !important;
+  }
+
+  .play-tab {
+    transition: none !important;
+  }
+}

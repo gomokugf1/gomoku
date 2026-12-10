@@ -12,8 +12,15 @@ const fs = require('fs');
 const path = require('path');
 const { promisify } = require('util');
 const express = require('express');
+const profiles = require('./profiles');
+const emailAuth = require('./email-auth');
 
 const scrypt = promisify(crypto.scrypt);
+
+// Temporary switch: lets signup skip the email code (for local testing).
+const ALLOW_SKIP_EMAIL = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.ALLOW_SIGNUP_WITHOUT_EMAIL || '').toLowerCase()
+);
 
 // ---------- INPUT RULES ----------
 
@@ -84,12 +91,45 @@ function fileStore(file) {
       const u = users.get(username.toLowerCase());
       return u ? { username: u.username, hash: u.hash } : null;
     },
-    async create(username, hash) {
+    async create(username, hash, email) {
       const key = username.toLowerCase();
       if (users.has(key)) return false;
-      users.set(key, { username, hash, created: new Date().toISOString() });
+      users.set(key, { username, hash, email: email || null, created: new Date().toISOString() });
       save();
       return true;
+    },
+    async findByEmail(email) {
+      const wanted = String(email || '').toLowerCase();
+      if (!wanted) return null;
+      for (const u of users.values()) {
+        if (String(u.email || '').toLowerCase() === wanted) return { username: u.username };
+      }
+      return null;
+    },
+    async updateHash(username, hash) {
+      const u = users.get(username.toLowerCase());
+      if (!u) return false;
+      u.hash = hash;
+      save();
+      return true;
+    },
+    async remove(username) {
+      const removed = users.delete(username.toLowerCase());
+      if (removed) save();
+      return removed;
+    },
+    async rename(username, newUsername) {
+      const from = username.toLowerCase();
+      const to = newUsername.toLowerCase();
+      const u = users.get(from);
+      if (!u || (from !== to && users.has(to))) return false;
+      users.delete(from);
+      users.set(to, { ...u, username: newUsername });
+      save();
+      return true;
+    },
+    async list() {
+      return [...users.values()].map((u) => ({ username: u.username, created: u.created || null }));
     },
   };
 }
@@ -103,14 +143,40 @@ function sqlStore() {
         'SELECT username, password_hash FROM users WHERE lower(username) = lower($1)', [username]);
       return r.rows[0] ? { username: r.rows[0].username, hash: r.rows[0].password_hash } : null;
     },
-    async create(username, hash) {
+    async create(username, hash, email) {
       try {
-        await getPool().query('INSERT INTO users (username, password_hash) VALUES ($1, $2)', [username, hash]);
+        await getPool().query('INSERT INTO users (username, password_hash, email) VALUES ($1, $2, $3)', [username, hash, email || null]);
         return true;
       } catch (e) {
-        if (e.code === '23505') return false; // unique violation: name taken
+        if (e.code === '23505') return false; // unique violation: name or email taken
         throw e;
       }
+    },
+    async findByEmail(email) {
+      if (!email) return null;
+      const r = await getPool().query('SELECT username FROM users WHERE lower(email) = lower($1)', [email]);
+      return r.rows[0] ? { username: r.rows[0].username } : null;
+    },
+    async updateHash(username, hash) {
+      const r = await getPool().query('UPDATE users SET password_hash = $2 WHERE lower(username) = lower($1)', [username, hash]);
+      return r.rowCount > 0;
+    },
+    async remove(username) {
+      const r = await getPool().query('DELETE FROM users WHERE lower(username) = lower($1)', [username]);
+      return r.rowCount > 0;
+    },
+    async rename(username, newUsername) {
+      try {
+        const r = await getPool().query('UPDATE users SET username = $2 WHERE lower(username) = lower($1)', [newUsername, username]);
+        return r.rowCount > 0;
+      } catch (e) {
+        if (e.code === '23505') return false;   // the new name is taken
+        throw e;
+      }
+    },
+    async list() {
+      const r = await getPool().query('SELECT username, created_at FROM users ORDER BY username');
+      return r.rows.map((u) => ({ username: u.username, created: u.created_at }));
     },
   };
 }
@@ -168,23 +234,133 @@ function requireAuth(req, res, next) {
   res.status(401).json({ error: 'Please log in first.' });
 }
 
+// What the browser may know about an account (never the password hash).
+function userView(username) {
+  return { username, avatar: profiles.getAvatar(username) };
+}
+
+// A hook so server.js can stop a banned account at login without auth having to
+// know about the moderation module (auth <-> moderation would be a circle).
+let loginBlockCheck = () => null;
+function setLoginBlockCheck(fn) { loginBlockCheck = fn; }
+
+// ---------- ACCOUNT TOOLS ----------
+
+async function changePassword(username, currentPassword, newPassword) {
+  const user = await store.find(username);
+  if (!user || !(await verifyPassword(String(currentPassword || ''), user.hash))) {
+    return { error: 'The current password is wrong.', status: 403 };
+  }
+  const problem = validatePassword(newPassword);
+  if (problem) return { error: problem, status: 400 };
+  await store.updateHash(user.username, await hashPassword(newPassword));
+  return { ok: true };
+}
+
+// The real spelling of the account when the password is right, else null.
+async function checkPassword(username, password) {
+  const user = await store.find(username);
+  if (!user || !(await verifyPassword(String(password || ''), user.hash))) return null;
+  return user.username;
+}
+
+// Names deleted while the server runs: their old sessions must stop too.
+// (Sessions are in memory, so this only has to remember the current process.)
+const goneAccounts = new Set();
+function isGone(username) { return goneAccounts.has(String(username || '').toLowerCase()); }
+
+async function deleteUser(username) {
+  const removed = await store.remove(username);
+  if (removed) goneAccounts.add(String(username).toLowerCase());
+  return removed;
+}
+
+// The account itself is renamed here; the other modules move their data too
+// (see the route in server/account.js).
+async function renameUser(username, newUsername) {
+  return store.rename(username, newUsername);
+}
+
+// Called before the server listens: with PostgreSQL, make sure the account table
+// exists (the rest of the tables are made by their own modules).
+async function init() {
+  if (!process.env.DATABASE_URL) return;
+  const { getPool } = require('./db');
+  await getPool().query(`CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    username      TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    email         TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  // Older databases have no email column yet.
+  await getPool().query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
+  await getPool().query('CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users (lower(username))');
+  await getPool().query('CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower ON users (lower(email)) WHERE email IS NOT NULL');
+}
+
+async function listUsers() { return store.list(); }
+
 // ---------- ROUTES ----------
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
+// Does the signup page offer the temporary "skip email" button?
+router.get('/api/register/options', (req, res) => {
+  res.json({ skipEmail: ALLOW_SKIP_EMAIL });
+});
+
 router.post('/api/register', wrap(async (req, res) => {
-  const { username, password } = req.body || {};
+  const { username, password, email, code, skipEmail } = req.body || {};
   if (registerLimiter.check(req.ip)) {
     return res.status(429).json({ error: 'Too many new accounts from this address. Try again later.' });
   }
   registerLimiter.fail(req.ip);
   const err = validateUsername(username) || validatePassword(password);
   if (err) return res.status(400).json({ error: err });
-  const created = await store.create(username, await hashPassword(password));
-  if (!created) return res.status(409).json({ error: 'That username is already taken.' });
+
+  let cleanEmail = null;
+  let challenge = null;
+
+  if (skipEmail === true) {
+    // The email check is off on purpose (ALLOW_SIGNUP_WITHOUT_EMAIL=1).
+    if (!ALLOW_SKIP_EMAIL) {
+      return res.status(403).json({ error: 'Email verification cannot be skipped.' });
+    }
+  } else {
+    cleanEmail = emailAuth.normalizeEmail(email);
+    if (!cleanEmail) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+      return res.status(400).json({ error: 'Enter the 6-digit code from your email.' });
+    }
+
+    // The code is checked here but only used up after the account exists, so a
+    // taken username does not force the player to ask for a new code.
+    try {
+      challenge = emailAuth.verifyCode(cleanEmail, code.trim(), req.ip);
+    } catch (e) {
+      if (!e.status) console.error('Email code check failed:', e);
+      return res.status(e.status || 500).json({ error: e.message || 'Something went wrong.', code: e.code });
+    }
+
+    if (await store.findByEmail(cleanEmail)) {
+      return res.status(409).json({ error: 'An account with that email already exists.' });
+    }
+  }
+
+  const passwordHash = await hashPassword(password);
+  const created = await store.create(username, passwordHash, cleanEmail);
+  if (!created) {
+    // The name or the email was taken between the check and the insert.
+    if (cleanEmail && await store.findByEmail(cleanEmail)) {
+      return res.status(409).json({ error: 'An account with that email already exists.' });
+    }
+    return res.status(409).json({ error: 'That username is already taken.' });
+  }
+  if (challenge) emailAuth.consumeChallenge(challenge);
+  goneAccounts.delete(username.toLowerCase()); // a new account with an old deleted name
   await startSession(req, username);
-  res.json({ user: { username } });
+  res.json({ user: userView(username) });
 }));
 
 router.post('/api/login', wrap(async (req, res) => {
@@ -203,8 +379,10 @@ router.post('/api/login', wrap(async (req, res) => {
     return res.status(401).json({ error: 'Wrong username or password.' });
   }
   userLimiter.success(ukey);
+  const blocked = loginBlockCheck(user.username);
+  if (blocked) return res.status(403).json({ error: blocked });
   await startSession(req, user.username);
-  res.json({ user: { username: user.username } });
+  res.json({ user: userView(user.username) });
 }));
 
 router.post('/api/logout', (req, res) => {
@@ -214,7 +392,18 @@ router.post('/api/logout', (req, res) => {
 });
 
 router.get('/api/me', requireAuth, (req, res) => {
-  res.json({ user: { username: req.session.user.username } });
+  res.json({ user: userView(req.session.user.username) });
 });
 
-module.exports = { router, requireAuth, storeDescription: store.description };
+// Used by the friend list: does this account exist, and what is its real spelling?
+// Only the name is returned, never the password hash.
+async function lookupUser(username) {
+  if (typeof username !== 'string' || !username.trim()) return null;
+  const user = await store.find(username.trim());
+  return user ? { username: user.username } : null;
+}
+
+module.exports = {
+  router, requireAuth, lookupUser, validateUsername, storeDescription: store.description,
+  setLoginBlockCheck, changePassword, checkPassword, deleteUser, renameUser, listUsers, isGone, init,
+};

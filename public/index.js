@@ -1,28 +1,90 @@
-// index.js: the front page.
-// Play goes to matchmaking when you are logged in, otherwise to the login page.
-// (Not using api.js/session.js here: a visitor who is not logged in must stay on this page.)
+// index.js: the front page. It does NOT redirect; it shows the landing page,
+// makes the "Play online" buttons smart, and plays the little demo board.
+// Logged-in players see "Continue as <name>".
 
-var playBtn = document.getElementById('play');
-var whoEl = document.getElementById('who');
-var userBar = document.getElementById('user-bar');
-var loggedIn = false;
+(function () {
+  'use strict';
 
-fetch('/api/me', { credentials: 'same-origin' }).then(function (res) {
-  if (!res.ok) return null;
-  return res.json();
-}).then(function (data) {
-  if (!data || !data.user) return;
-  loggedIn = true;
-  document.getElementById('user-name').textContent = data.user.username;
-  userBar.hidden = false;
-  whoEl.textContent = 'Welcome back, ' + data.user.username + '!';
-}).catch(function () { /* offline: Play will send you to the login page */ });
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-playBtn.onclick = function () {
-  window.location.href = loggedIn ? 'matchmaking.html' : 'login.html';
-};
+  // ---------- THE DEMO BOARD ----------
 
-document.getElementById('logout').onclick = function () {
-  function reload() { window.location.reload(); }
-  fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).then(reload, reload);
-};
+  var board = document.getElementById('demo-board');
+  var POINTS = 12; // 13 intersections on each axis
+  var MOVES = [
+    [6, 3, 'black'],
+    [5, 4, 'white'],
+    [6, 4, 'black'],
+    [7, 5, 'white'],
+    [6, 5, 'black'],
+    [4, 5, 'white'],
+    [6, 6, 'black'],
+    [4, 3, 'white'],
+    [3, 6, 'white'],
+    [6, 7, 'black'],
+    [7, 7, 'white'],
+    [5, 8, 'white']
+  ];
+
+  var winTimer = null;
+
+  function isWinningStone(move) {
+    return move[2] === 'black' && move[0] === 6 && move[1] >= 3 && move[1] <= 7;
+  }
+
+  function playDemo() {
+    if (!board) return;
+    clearTimeout(winTimer);
+    board.innerHTML = '';
+
+    var winners = [];
+
+    MOVES.forEach(function (move, index) {
+      var stone = document.createElement('div');
+      stone.className = 'demo-stone ' + move[2];
+      stone.style.left = (move[1] / POINTS * 100) + '%';
+      stone.style.top = (move[0] / POINTS * 100) + '%';
+      if (!reduceMotion) stone.style.animationDelay = (index * 0.16) + 's';
+      if (isWinningStone(move)) winners.push(stone);
+      board.appendChild(stone);
+    });
+
+    function lightTheWin() {
+      winners.forEach(function (stone, index) {
+        stone.style.animationDelay = (index * 0.1) + 's';
+        stone.classList.add('win');
+      });
+    }
+
+    if (reduceMotion) lightTheWin();
+    else winTimer = setTimeout(lightTheWin, MOVES.length * 160 + 450);
+  }
+
+  playDemo();
+  if (!reduceMotion) setInterval(playDemo, 10500);
+
+  // ---------- WHO IS LOGGED IN? ----------
+
+  var ctaPlay = document.getElementById('cta-play');
+  var ctaStrip = document.getElementById('cta-strip');
+  var navLogin = document.getElementById('nav-login');
+  var welcome = document.getElementById('welcome');
+
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (res) {
+    if (!res.ok) throw new Error('not logged in');
+    return res.json();
+  }).then(function (data) {
+    var name = data.user.username;
+    ctaPlay.textContent = 'Continue as ' + name + ' \u2192';
+    ctaPlay.href = 'matchmaking.html';
+    ctaStrip.textContent = 'Play as ' + name;
+    ctaStrip.href = 'matchmaking.html';
+    navLogin.textContent = name;
+    navLogin.href = 'matchmaking.html';
+    welcome.hidden = false;
+    welcome.textContent = 'Welcome back, ' + name + '. Your friends are waiting.';
+  }).catch(function () {
+    // Not logged in: the normal "Play online" -> login flow stays.
+  });
+})();

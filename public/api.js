@@ -20,7 +20,8 @@ function api(method, url, body) {
   return fetch(url, options).then(function (res) {
     return res.json().catch(function () { return {}; }).then(function (data) {
       if (!res.ok) {
-        if (res.status === 401 && !/login\.html$/.test(window.location.pathname)) {
+        var publicPage = document.body && document.body.hasAttribute('data-public-page');
+        if (res.status === 401 && !publicPage && !/login\.html$/.test(window.location.pathname)) {
           window.location.replace('login.html');
         }
         throw fail(data.error || 'Something went wrong.', res.status);

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<!-- lobby.html: wait for player 2. When both are here, game.html opens. -->
+<!-- lobby.html: wait for player 2, then the HOST sets the game settings and starts the game.
+     The other player sees the settings but cannot change them. -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -9,30 +10,83 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="lobby.css">
+  <link rel="stylesheet" href="profile-card.css">
 </head>
 <body>
 
   <div id="user-bar">
-    <span>&#128100; <strong id="user-name"></strong></span>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <span><strong id="user-name"></strong></span>
     <button id="logout">Log out</button>
   </div>
 
-  <button type="button" id="back-top" class="back-link">&larr; Back</button>
-
   <main class="card">
     <h2>Lobby</h2>
-    <p class="sub">Room code: <strong id="room-code" class="room-code"></strong></p>
+    <p class="sub">
+      Room code: <strong id="room-code" class="room-code"></strong>
+      <button type="button" id="copy-code" class="ghost small" title="Copy the room code">&#128203; Copy</button>
+    </p>
 
     <div id="players" class="lobby-players"></div>
-    <p id="settings" class="note"></p>
+
+    <!-- The host can invite a friend into this room with one click. -->
+    <div id="invite-panel" class="invite-panel" hidden>
+      <button type="button" id="invite-toggle">&#128101; Invite a friend</button>
+      <div id="invite-list" class="invite-list" hidden></div>
+      <p id="invite-note" class="note"></p>
+    </div>
+
+    <section class="settings" aria-labelledby="settings-title">
+      <h3 id="settings-title">Game settings</h3>
+      <p id="settings-lock" class="lock"></p>
+
+      <div class="setting">
+        <span class="setting-label" id="label-vis">Who can find this room</span>
+        <div id="seg-vis" class="seg" role="group" aria-labelledby="label-vis"></div>
+      </div>
+
+      <div class="setting">
+        <span class="setting-label" id="label-starter">Who starts</span>
+        <div id="seg-starter" class="seg" role="group" aria-labelledby="label-starter"></div>
+      </div>
+
+      <div class="setting">
+        <span class="setting-label" id="label-color">The starter plays</span>
+        <div id="seg-color" class="seg" role="group" aria-labelledby="label-color"></div>
+      </div>
+
+      <div class="setting">
+        <span class="setting-label" id="label-timer">Game timer (counts up)</span>
+        <div id="seg-timer" class="seg" role="group" aria-labelledby="label-timer"></div>
+      </div>
+
+      <div class="setting">
+        <label class="setting-label" for="rounds">Rounds in this match</label>
+        <input id="rounds" class="rounds-input" type="number" min="1" max="99" step="1" value="1">
+        <p class="rounds-hint">After each round the next one starts automatically. The host decides.</p>
+      </div>
+
+      <p id="settings-summary" class="summary"></p>
+    </section>
+
     <p id="status" class="status" role="alert"></p>
 
-    <button type="button" id="leave" class="ghost">Leave</button>
-    <button type="button" id="start" class="primary" hidden>Start game</button>
+    <div class="row">
+      <button type="button" id="leave" class="ghost">Leave</button>
+      <button type="button" id="rules-btn" class="ghost" data-rules>&#128214; Rules</button>
+      <button type="button" id="start" class="primary" hidden>Start game</button>
+    </div>
   </main>
 
   <script src="api.js"></script>
+  <script src="sounds.js"></script>
+  <script src="i18n.js"></script>
+  <script src="avatar.js"></script>
   <script src="session.js"></script>
+  <script src="avatar-picker.js"></script>
+  <script src="profile-card.js"></script>
+  <script src="rules-dialog.js"></script>
+  <script src="site-banner.js"></script>
   <script src="lobby.js"></script>
 </body>
 </html>

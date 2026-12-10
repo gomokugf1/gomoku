@@ -2,14 +2,17 @@
 // PostgreSQL connection. Only used when DATABASE_URL is set in .env.
 // The password is in DATABASE_URL, never in the code.
 //
-// Table the server team creates:
-//   CREATE TABLE users (
-//     id            SERIAL PRIMARY KEY,
-//     username      TEXT NOT NULL,
-//     password_hash TEXT NOT NULL,
-//     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-//   );
-//   CREATE UNIQUE INDEX users_username_lower ON users (lower(username));
+// Tables of the app. The server creates ALL of them at start (see schema.sql for
+// the complete list):
+//   users          accounts                                       server/auth.js
+//   ratings        one row per player (Elo, wins, losses, draws)  server/ratings.js
+//   ranked_games   one row per finished ranked game                        server/ratings.js
+//   leaderboard    VIEW with the finished ranking (SELECT * FROM leaderboard)
+//   profiles       profile picture id per player                           server/profiles.js
+//   friend_names   username spelling                                      server/friends.js
+//   friendships    one row per friendship pair (a < b)                     server/friends.js
+//   friend_requests pending friend requests                                server/friends.js
+//   moderation     mutes and bans                                         server/moderation.js
 
 'use strict';
 

@@ -1,0 +1,125 @@
+/* leaderboard.css: ranked leaderboard page */
+
+body { padding: 52px 10px 28px; }
+
+.lb-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.lb-wrap .card { margin: 0; max-width: none; }
+
+.lb-scroll { overflow-x: auto; margin: 12px 0 6px; }
+
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.lb-table th {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #c9b28f;
+  padding: 6px 8px;
+  border-bottom: 2px solid #5a4430;
+}
+
+.lb-table td {
+  padding: 8px;
+  border-bottom: 1px solid #44352a;
+}
+
+.lb-table .left { text-align: left; }
+.lb-table td.name { text-align: left; font-weight: bold; word-break: break-all; }
+
+.lb-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-player .pavatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.lb-table tbody tr {
+  animation: rowIn 0.3s ease both;
+}
+
+.lb-table tbody tr.top1 {
+  background: linear-gradient(90deg, rgba(255, 209, 102, 0.08), transparent 70%);
+}
+
+.lb-table tbody tr.top1 td.elo { text-shadow: 0 0 14px rgba(255, 209, 102, 0.55); }
+.lb-table td.elo { font-weight: bold; color: #ffd166; }
+.lb-table td.rank { color: #c9b28f; width: 44px; }
+
+.lb-table tr.top1 td.rank, .lb-table tr.top2 td.rank, .lb-table tr.top3 td.rank { font-size: 20px; }
+.lb-table tr.me { background: rgba(255, 209, 102, 0.14); }
+
+.lb-me {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #8b6a3a;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.1);
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.lb-recent { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+.lb-game {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 15px;
+  text-align: left;
+}
+
+.lb-game .who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  word-break: break-all;
+}
+.lb-game .win { color: #7be08b; font-weight: bold; }
+.lb-game .delta { color: #c9b28f; white-space: nowrap; }
+
+.btn-link {
+  color: #ffd166;
+  text-decoration: none;
+  font-size: 16px;
+}
+.btn-link:hover { text-decoration: underline; }
+
+.lb-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: #ffd166;
+  text-decoration: none;
+  font-size: 15px;
+}
+.lb-link:hover { text-decoration: underline; }
+
+/* the leaderboard card on the matchmaking page: a short list that scrolls */
+.lb-inline .lb-scroll { max-height: 340px; overflow-y: auto; }
+.lb-inline .lb-table th { position: sticky; top: 0; background: #2b2118; }
+.lb-inline .lb-table { font-size: 15px; }

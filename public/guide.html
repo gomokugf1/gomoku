@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU - Guide</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page">Home</a>
+  </div>
+
+  <article class="card guide">
+    <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
+    <h1>Gomoku guide</h1>
+    <p class="sub">Everything you need to know to play, in one page.</p>
+
+    <section id="start">
+      <h2>1. Getting started</h2>
+      <ol>
+        <li>Open the website (your server's address, or <code>http://localhost:3000</code> on the machine running it).</li>
+        <li>Click <strong>Play online</strong> on the front page.</li>
+        <li>On the login page, either log in, or click <strong>Create account</strong>, pick a username (3-20 letters, numbers or _) and a password (at least 8 characters).</li>
+        <li>You land on the matchmaking page. Choose a way to play below.</li>
+      </ol>
+    </section>
+
+    <section id="menu">
+      <h2>2. The matchmaking page</h2>
+      <p>The left bar has tabs - the emoji shows what is inside:</p>
+      <ul>
+        <li><strong>🎮 Play</strong> - quick match, rooms, joining by code, practice, open lobbies.</li>
+        <li><strong>🏆 Tournament</strong> - knockout cups you can create, join and watch.</li>
+        <li><strong>👁 Spectator</strong> - public games being played right now; click Watch.</li>
+        <li><strong>📊 Leaderboard</strong> - everyone ranked by Elo.</li>
+        <li><strong>👥 Friends</strong> - add friends, accept requests, invite them.</li>
+        <li><strong>💡 Feedback</strong> - send ideas and bug reports (they stay anonymous).</li>
+        <li><strong>📣 News</strong> - what changed.</li>
+      </ul>
+      <p>Click any username in the friend list to open that player's <strong>profile card</strong>.</p>
+      <p>The cards on the Play tab can be dragged into another order; the ↺ button next to the tabs puts them back.</p>
+    </section>
+
+    <section id="rules">
+      <h2>3. How to play</h2>
+      <ul>
+        <li>The board is 19×19. <strong>Black</strong> starts, then players take turns.</li>
+        <li>Click an empty square to place your stone.</li>
+        <li><strong>Five or more in a row</strong> (horizontal, vertical or diagonal) wins.</li>
+        <li>If the board is full and nobody has five, it is a draw.</li>
+        <li>Every online game has a clock: <strong>5 minutes per player</strong>. Only the clock of the player to move runs - if it reaches zero, that player loses.</li>
+      </ul>
+    </section>
+
+    <section id="modes">
+      <h2>4. Ways to play</h2>
+      <table>
+        <tr><th>Mode</th><th>How</th><th>Elo?</th></tr>
+        <tr><td><strong>Quick match</strong></td><td>Play tab → Find a match. You are paired with the next free player.</td><td>No</td></tr>
+        <tr><td><strong>Room</strong></td><td>Create a room (public = listed, private = code only), then share the code. Friends join from the lobby list or by code.</td><td>No</td></tr>
+        <tr><td><strong>Ranked</strong></td><td>The 🏆 Ranked card → Start matchmaking. When an opponent is found, both must press <strong>Accept</strong> within 10 seconds.</td><td>Yes</td></tr>
+        <tr><td><strong>Practice</strong></td><td>Play the computer (a casual bot), or two players on this computer.</td><td>No</td></tr>
+        <tr><td><strong>Tournament</strong></td><td>See section 7.</td><td>No</td></tr>
+      </table>
+      <p>Ranked games are private (nobody can watch) and cannot be restarted. While you are searching or playing ranked, the other ways to play are locked.</p>
+    </section>
+
+    <section id="game">
+      <h2>5. The game screen</h2>
+      <ul>
+        <li>The top bar shows whose turn it is and the two clocks.</li>
+        <li>After the game a result card appears: <em>Play again</em> asks the other player for a rematch, <em>Main menu</em> goes back.</li>
+        <li>Leaving a running game counts as a loss.</li>
+        <li>Watching a game? Open it from the Live games list - you cannot move, only watch.</li>
+      </ul>
+    </section>
+
+    <section id="elo">
+      <h2>6. Elo and the leaderboard</h2>
+      <p>Everybody starts at <strong>1000 Elo</strong>. After a ranked game the winner gains and the loser loses the same number of points (beating a stronger player is worth more). A draw moves both a little towards each other.</p>
+      <p>The matchmaker pairs players with a similar rating; the longer you wait, the wider the allowed difference becomes. The Leaderboard tab shows the ranking - only players who played at least one ranked game are listed.</p>
+    </section>
+
+    <section id="tournaments">
+      <h2>7. Tournaments</h2>
+      <ul>
+        <li><strong>Host:</strong> create one in the Tournament tab (2, 4, 8, 16 or 32 players). The host organizes - the host does not play in it.</li>
+        <li><strong>Join:</strong> players join from the list, or with a join code if the host set one (those are not listed publicly).</li>
+        <li>The host can drag names inside the chart to change the pairings, randomize, kick players, close the entry, edit settings or delete it.</li>
+        <li>When it starts, the whole bracket is drawn. Each match needs <strong>both players to press Ready</strong>, then the game starts like a normal casual game.</li>
+        <li>When a round is fully played, the host presses <strong>Start next round</strong>. Live matches can be watched by others.</li>
+        <li>The winner of the final is the champion - it shows on their profile card.</li>
+      </ul>
+    </section>
+
+    <section id="friends">
+      <h2>8. Friends and profiles</h2>
+      <ul>
+        <li>Add a friend by username in the Friends tab.</li>
+        <li>Accept requests, then invite a friend to a room with one click, or join their room straight from the list.</li>
+        <li>Click a username anywhere to see the profile card: Elo, rank, wins/losses/draws, tournament results and recent ranked games.</li>
+      </ul>
+    </section>
+
+    <section id="extras">
+      <h2>9. Feedback, news and settings</h2>
+      <ul>
+        <li><strong>💡 Feedback</strong> - report a bug or ask to add/remove something. Other players see the list without names.</li>
+        <li><strong>📣 News</strong> - changes published by the owner.</li>
+        <li><strong>Account</strong> (top bar) - change your password or username, delete your account; admins also see the player list and backups there.</li>
+        <li><strong>Language</strong> - the English/Dansk picker at the bottom left.</li>
+        <li><strong>Sound</strong> - the speaker at the bottom right turns all sounds on or off.</li>
+        <li><strong>Layout</strong> - drag the cards, or press ↺ next to the tabs to reset them.</li>
+      </ul>
+      <p class="sub">Have fun - and if something is missing here, the Feedback tab is the place to say it.</p>
+    </section>
+  </article>
+</body>
+</html>

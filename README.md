@@ -1,123 +1,360 @@
-# GOMOKU (Five in a Row), browser version
+# GOMOKU (Five in a Row) - browser version
 
-One Node.js server delivers the pages, handles login and runs every match.
-Players open the address in a browser. The browser only draws things and sends
-clicks. The server decides who is logged in, who plays whom, whether a move is
-legal and who wins.
+One Node.js server delivers the pages, handles login and runs every match. Players
+open the address in a browser; the browser only draws things and sends clicks. The
+server decides who is logged in, who plays whom, whether a move is legal and who wins.
 
-## Run it on your computer
+> New here? [SETUP.md](SETUP.md) is the step-by-step guide to put it on your network
+> with PostgreSQL. This file explains how it works and every setting.
+
+---
+
+## 1. Setting it up
+
+### What you need
+
+* **Node.js 18 or newer** (`node -v`).
+* **PostgreSQL** for the full version: accounts, ratings, friends, pictures, moderation and feedback all live in it. Without `DATABASE_URL` the server falls back to small JSON files in `data/`, which is fine for trying it out on one machine.
+
+### Install and run
 
 ```
 npm install
 npm start
 ```
 
-Open http://localhost:3000. To test two players, use one normal window and one
-private/incognito window (each has its own login cookie).
+Open <http://localhost:3000>.
 
-Settings go in a `.env` file (copy `.env.example`). Without a `.env` everything
-still starts, but you get a warning and everybody is logged out when the server restarts.
+### The `.env` file
 
-```
-npm test      # tests for the game rules
-```
-
-## Files
+Copy `.env.example` to `.env` and fill it in. Without a `.env` everything still
+starts, but you get a warning and everybody is logged out whenever the server restarts.
 
 ```
-server/
-  server.js    Express on PORT (default 3000), trust proxy, sessions, serves public/
-  auth.js      register, login, logout, sessions, password hashing, account storage
-  matches.js   quick match, rooms, lobby, running matches
-  rules.js     Gomoku rules: legal move, five in a row, draw
-  db.js        PostgreSQL connection (only used when DATABASE_URL is set)
-public/
-  index.html (+ index.js, home.css)    front page: the Play button goes to matchmaking (or login)
-  login / matchmaking / lobby / game   .html .css .js each
-  start.html (+ .css .js)              front page before a game: rules, who starts, time per player.
-                                       start.html = local game, ?mode=room&match=ID = the online room lobby
-                                       (same page + side panel with the room code and the players)
-  local.html + local.js                two players on one computer (opened from start.html)
-  winner.js + winner.css               the win popup with confetti (local.js and game.js)
-  (local game) chess clock: time per player is chosen on start.html (2/5/10/15/30 min), logic is in local.js
-  api.js       the one fetch helper: api('POST', '/api/match/' + id + '/move', { row, col })
-  session.js   shows the user name, Log out button
-  style.css    shared colours, board and fonts
-  assets/      icon
+cp .env.example .env
 ```
 
-Page flow: front page -> login -> matchmaking -> lobby -> game. Every page has a Back button top left.
-Rooms: matchmaking -> Create a room makes the room at once -> start.html?mode=room&match=ID is the LOBBY:
-the rules, who starts, time per player, and a side panel with the room code and the players (host + guest).
-Join: type the code -> the same lobby. The page asks the server twice a second, so both see the same thing live.
-The HOST can change the settings and press Start game (when the guest is there). The GUEST sees every change,
-but all choices and the Start button are locked; the server refuses settings/start from anybody but the host.
-Colours are handed out when the host presses Start (who starts = Black, Random is picked then).
-If the host leaves the lobby the room closes; if the guest leaves, the seat is free again.
-Quick match uses the defaults (10 min, the first player is Black).
-Online games have the same chess clock as the local game. The SERVER keeps the time (game.js only counts down
-between polls so it looks smooth). When a clock reaches zero the other player wins (`endReason: 'time'`).
-Local game: login -> matchmaking -> start (rules, names, who starts) -> local.
-start.js saves the setup in `sessionStorage` (`gomokuLocalSetup`); local.js sends you back to start.html if it is missing.
-The player who starts plays Black. "Random" is a 50/50 pick made once when you press Start. Leaving or finishing a game
-goes back to matchmaking, logging out goes back to login. Every page checks
-`GET /api/me` and goes to login.html when you are not logged in.
+At least set a secret (otherwise a random one is used on every start):
 
-## API
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Put the result in `SESSION_SECRET=...`. For the full version also set the database:
+
+```
+DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/gomoku
+```
+
+**Restart the server after changing `.env`.**
+
+### The database
+
+Create the database (and optionally a user). Everything else - including the accounts
+table - is created by the server at start:
+
+```sql
+CREATE DATABASE gomoku;
+```
+
+```env
+DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/gomoku
+```
+
+The tables are: `users`, `ratings`, `ranked_games`, the `leaderboard` view,
+`profiles`, `friend_names`, `friendships`, `friend_requests`, `moderation`,
+`feedback` and `changelog`. `schema.sql` creates all of them by hand if you prefer.
+
+### Run it on a server (secure setup)
+
+See **[README-SERVER.md](README-SERVER.md)** for the full step-by-step guide
+(systemd/pm2, HTTPS reverse proxy, email, backups). The short version:
+
+* Put it behind HTTPS (Tailscale Funnel, Caddy or nginx). The login cookie is only
+  `secure` when the request came in over HTTPS - and plain HTTP would send passwords
+  unencrypted.
+* Use a **strong database password**, keep PostgreSQL on `localhost` (or a private
+  network) and do not expose its port.
+* Set `SESSION_SECRET` and (for backups) `ADMIN_TOKEN` in `.env`; never commit `.env`.
+* Run it with pm2 or systemd so it restarts after a reboot, and copy `data/backups/`
+  (and `pg_dump` dumps) somewhere else regularly.
+* The server already sends `nosniff`, `X-Frame-Options: DENY` and
+  `Referrer-Policy: same-origin`, every page has a Content-Security-Policy, and all
+  SQL uses parameters (no string-built queries).
+
+### Run the tests
+
+```
+npm test
+```
+
+They cover the rules, settings, matches, Elo/ranked pairing, the leaderboard and
+tournaments. They need no database and no running server.
+
+### Let other people on your network play
+
+The server listens on all interfaces, so other devices can reach it:
+
+1. Find your computer's LAN IP: `ipconfig` (Windows) - e.g. `192.168.1.50`.
+2. Allow the port through the firewall (Windows: allow Node.js on **Private**
+   networks, or as admin: `New-NetFirewallRule -DisplayName "Gomoku" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow`).
+3. Others open `http://192.168.1.50:3000` - same Wi-Fi/LAN.
+
+### Making it public (internet)
+
+The easy way is **Tailscale Funnel** (`tailscale funnel 3000`), which gives you an
+HTTPS address. Or forward a port on your router and put **HTTPS in front** (e.g.
+Caddy or nginx) - never expose plain HTTP: passwords would travel unencrypted.
+The server trusts the proxy header, so secure cookies work behind HTTPS.
+
+---
+
+## 2. How it works
+
+* **One Express server** (`server/server.js`) serves the files in `public/` and answers the `/api/...` routes. No build step, no framework on the browser side.
+* **Login** is a signed session cookie (`express-session`, 12 hours). Passwords are never stored - only a salted scrypt hash (`server/auth.js`).
+* **The server is the referee:** the board, the clock, room state and ranked pairing live in `server/matches.js`, `server/ranked.js` and `server/rules.js`. The page only draws what the server says.
+* **In memory:** running matches, tournaments, invitations, the ranked queue and sessions. A restart ends them (tournaments and matches have to be re-made).
+* **Storage:** with `DATABASE_URL`, everything that must survive a restart is in PostgreSQL (accounts, ratings and the game log, friends, profile pictures, moderation, feedback). Without it, small JSON files in `data/` are used instead. Ratings backups stay JSON files in `data/backups/`.
+
+### The pages
+
+| Page | What it does |
+|---|---|
+| `index.html` | Front page with an animated demo board, "Continue as …" when logged in |
+| `about.html` | Who are we? - the jobs behind the site |
+| `login.html` | Log in or create an account (with a smooth login/signup switch) |
+| `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs |
+| `lobby.html` | Waiting room: the host sets the game settings and starts it |
+| `game.html` | The 19×19 match (or a watched match with `?watch=1`) |
+| `leaderboard.html` | Full leaderboard page |
+| `local.html` | Two players on one computer |
+
+On the matchmaking page the cards can be **dragged into another order** (it is saved
+in your browser), and usernames in the friend list open a **profile card**
+(Elo, rank, record, tournament results, recent games).
+
+### The ways to play
+
+* **Quick match** - the server pairs you with the next free player.
+* **Room** - create a public or private room, share the code, or join a public lobby from the list.
+* **Ranked (Competitive)** - the matchmaker pairs players by Elo; the winner gains and the loser loses the same points (see below).
+* **Tournament** - a knockout cup with 2, 4, 8, 16 or 32 players (see below).
+* **Local** - two players taking turns on one screen.
+
+### The game clock
+
+Every online game has 5 minutes per player (`CLOCK_MS` in `server/matches.js`).
+Only the clock of the player to move runs. Whoever reaches 0 loses - also in ranked
+games. See `game.html` for the countdown, the bars and the low-time colours.
+
+---
+
+## 3. Configuration (`.env`)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | `3000` | Port the server listens on |
+| `SESSION_SECRET` | random each start | Signs the login cookie. Set it, or everyone is logged out after a restart |
+| `DATABASE_URL` | empty | PostgreSQL for everything that is stored. Empty = JSON files in `data/` (local testing) |
+| `DATA_DIR` | `./data` | Where the JSON files live |
+| `BACKUP_INTERVAL_HOURS` | `6` | Automatic backup interval (only when something changed) |
+| `BACKUP_KEEP` | `30` | How many backup files to keep |
+| `ADMIN_TOKEN` | empty | Switches on the `/api/admin/...` backup routes (header `x-admin-token`) |
+
+`DATA_DIR`, backup settings and the token are read when the server starts -
+**restart after changing them**.
+
+---
+
+## 4. Accounts and feedback
+
+### Seeing the accounts that were made
+
+* **With PostgreSQL:** `SELECT username, created_at FROM users ORDER BY created_at;`
+  (or open the database with any SQL tool). **Without a database:** `data/users.json`
+  (names, scrypt hashes, creation time).
+* Player stats live in the `ratings` table (or `data/ratings.json`); the leaderboard
+  page shows them ranked.
+
+Passwords cannot be read back - only hashes are stored. A player who forgot theirs
+needs a new one set in the database/file (or a new account).
+
+### Feedback from players
+
+The **Feedback** tab lets players report a bug or ask to add/remove something. The
+list is visible to everybody **without names**. It is stored in the `feedback` table
+(or `data/feedback.json`).
+
+### Backup routes
+
+`ADMIN_TOKEN` switches on the backup routes (see the next section). There is no web
+page for them - use `curl` or Postman.
+
+---
+
+## 5. Backups and restore
+
+* **Automatic:** one when the server starts, then every `BACKUP_INTERVAL_HOURS`
+  (default 6) if something changed, and one when it stops. Files:
+  `data/backups/ratings-YYYYMMDD-HHMMSS.json`. The newest `BACKUP_KEEP` (30) are kept.
+* A backup is plain JSON - copy the folder to another disk, USB stick or cloud folder.
+* **Admin routes** (need `ADMIN_TOKEN` in `.env` and the header `x-admin-token: <token>`):
+
+  | Method | Route | Does |
+  |---|---|---|
+  | GET | `/api/admin/backups` | list the backup files |
+  | POST | `/api/admin/backup` | make a backup now |
+  | GET | `/api/admin/backup/download` | download the current data as one JSON file |
+  | POST | `/api/admin/restore` | `{ "file": "ratings-....json" }` puts a backup back (a safety backup is made first) |
+
+  Example: `curl -H "x-admin-token: TOKEN" -X POST http://localhost:3000/api/admin/backup`
+* **From the command line** (stop the server first):
+  `npm run restore -- data/backups/ratings-20261207-120000.json` (without a file it lists them).
+* For the **whole database** (accounts too) also use PostgreSQL's own tool:
+  `pg_dump "$DATABASE_URL" > gomoku.sql`.
+
+---
+
+## 6. Changing things
+
+Most limits are constants at the top of the file that owns them. Restart after a server change.
+
+| I want to change… | Where |
+|---|---|
+| Tournament sizes (2/4/8/16/32) | `SIZES` in `server/tournaments.js` **and** `TOURNAMENT_SIZES` in `public/tournament.js` (and the `<select>` in `matchmaking.html`) |
+| Max open tournaments / when one expires | `MAX_OPEN`, `TTL_MS` in `server/tournaments.js` |
+| Elo start, K-factor | `START_ELO`, `K_FACTOR` in `server/ratings.js` |
+| Ranked pairing windows | `STAGES` in `server/ranked.js` |
+| Game clock (5 min) | `CLOCK_MS` in `server/matches.js` |
+| Ranked forfeit time / watchable ranked games | `RANKED_FORFEIT_MS`, `RANKED_WATCHABLE` in `server/matches.js` |
+| Default lobby settings | `DEFAULTS` in `server/settings.js` |
+| Board size (19) | `SIZE` in `server/rules.js` (the pages draw whatever board the server sends) |
+| Friends limit / "online" window | `MAX_FRIENDS`, `ONLINE_MS` in `server/friends.js` |
+| Login brute-force limits | the `Limiter(...)` lines in `server/auth.js` |
+| Backups | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP` in `.env` |
+
+There is no config for the look: edit the CSS files in `public/` (the theme colours
+are repeated in `style.css` and the page CSS files).
+
+---
+
+## 7. Tournaments
+
+A tournament is a knockout cup organized by its host:
+
+1. The host creates one (2, 4, 8, 16 or 32 players) - the host **organizes and does not play**.
+2. Players join from the Tournament tab (or with a join code, if the host set one; coded tournaments are not listed publicly).
+3. The host can drag the names inside the chart to change the pairings, randomize, kick players, close the entry (then fewer players can start) or delete it.
+4. When the list is ready the host starts it. The whole bracket is drawn at once, sized to the exact number of players - there are no byes.
+5. Each match needs both players to press **Ready**; the game then starts as a normal casual game (no Elo change). When a round is complete the host presses **Start next round**.
+6. Live matches can be watched by others (unless the host turned spectators off). The winner of the final is the champion, and the result shows on the players' profile cards.
+
+The host can also fill the empty places with **bots** to preview the whole flow -
+bots never play a real game (bot vs bot picks a winner, a bot against a person
+always loses), and bot-filled tournaments are marked as a demo and stay out of profiles.
+
+---
+
+## 8. API (short reference)
 
 All routes send and return JSON. Errors are a 4xx status with `{ "error": "text for the player" }`.
 
-| Method | Route | Sends | Returns |
-|---|---|---|---|
-| POST | /api/register | { username, password } | { user } and logs in |
-| POST | /api/login | { username, password } | { user } |
-| POST | /api/logout | | { ok: true } |
-| GET | /api/me | | { user } or 401 |
-| POST | /api/matchmaking/find | | { matchId, status } (waiting or playing) |
-| POST | /api/match | { minutes, starter } (optional starting settings) | { matchId, code } (new room) |
-| POST | /api/match/:id/settings | { minutes, starter } (host only, in the lobby) | { match } |
-| POST | /api/match/:id/start | (host only, guest must be there) | { match } |
-| POST | /api/match/join | { code } | { matchId, room } |
-| GET | /api/match/:id/state | | { match } |
-| POST | /api/match/:id/move | { row, col } | { match } |
-| POST | /api/match/:id/restart | | { match } |
-| POST | /api/match/:id/leave | | { ok: true } |
+**Accounts**
 
-The match object has what the spec lists (`status`, `board`, `turn`, `moves`,
-`winner`, `players`, `myRestartAccepted`, `otherRestartAccepted`) plus a few
-extras the page needs: `id`, `code`, `myColor`, `lastMove`, `winningLine`,
-`endReason` (`five`, `draw`, `left` or `time`), `opponentLeft`, `clock` ({ black, white } ms left),
-`minutes`, `starter` (host/guest/random), `startedWithRandom`, `room`, `host`, `guest` and `isHost`.
+| Method | Route | Sends / Returns |
+|---|---|---|
+| POST | `/api/register` | `{ username, password }` → logs in |
+| POST | `/api/login` | `{ username, password }` |
+| POST | `/api/logout` | `{ ok: true }` |
+| GET | `/api/me` | `{ user: { username, avatar } }` or 401 |
+| POST | `/api/profile/avatar` | `{ avatar: "p1"…"p24" }` or `null` |
+| GET | `/api/account` | `{ user, admin }` |
+| POST | `/api/account/password` | `{ currentPassword, newPassword }` |
+| POST | `/api/account/delete` | `{ password }` → removes the account too |
 
-## Rules (all checked in server/rules.js)
+**Moderation** (admins only)
 
-19x19 board, Black starts, a move needs status `playing`, your turn, a square
-on the board and empty. Five **or more** in a row wins. A full board is a draw.
-Restart needs both players to press it (same colours, both clocks full again). If a player leaves during a game the
-other player wins. If a player's clock reaches zero the other player wins.
+| Method | Route | Sends |
+|---|---|---|
+| GET | `/api/moderation/users` | the account list with online/muted/banned |
+| POST | `/api/moderation/mute` · `unmute` · `ban` · `unban` | `{ username, minutes?, reason? }` |
+| POST | `/api/account/delete` | `{ password }` - deletes your own account |
 
-## Accounts
+**Playing**
 
-* Usernames 3-20 characters (letters, numbers, `_`), passwords at least 8.
-* Only a salted scrypt hash is stored. Login cookie: `httpOnly`, `sameSite: 'lax'`, `secure` on https.
-* **No `DATABASE_URL`:** accounts go in `data/users.json` (local testing).
-  Accounts from the old Electron app can be copied here: same file format.
-* **With `DATABASE_URL`:** PostgreSQL with a `users` table (`id`, `username`,
-  `password_hash`, `created_at`). The SQL to create it is at the top of `server/db.js`.
-  Queries use `$1`, `$2`. All account code is in `server/auth.js`.
+| Method | Route | Sends / Returns |
+|---|---|---|
+| GET | `/api/menu` | friends, lobbies and live games in one request |
+| POST | `/api/matchmaking/find` | → `{ matchId, status }` |
+| POST | `/api/match` | `{ visibility }` → `{ matchId, code }` |
+| POST | `/api/match/join` | `{ code }` or `{ matchId }` |
+| GET | `/api/match/:id/state` | `?since=` → the match (or `{ unchanged }`) |
+| POST | `/api/match/:id/move` | `{ row, col }` |
+| POST | `/api/match/:id/settings` · `start` · `restart` · `leave` | host / player actions |
+| GET | `/api/watch/:id` | spectator view of a started public match |
+| POST | `/api/ranked/queue` · GET `/status` · POST `/cancel` | competitive matchmaking |
+| GET | `/api/leaderboard` | `?limit=` → top players, your row, latest games |
+| GET | `/api/profile/:username` | the public profile card |
+| POST | `/api/feedback` | `{ kind: "bug" \| "add" \| "remove" \| "other", text }` |
+| GET | `/api/feedback` | `{ items }` (always anonymous) |
 
-## Going online
+**Friends, tournaments**
 
-The server team runs it with pm2 and Tailscale Funnel. Deploy with:
+| Method | Route |
+|---|---|
+| GET/POST | `/api/friends` · `/request` · `/accept` · `/decline` · `/remove` · `/invite` · `/invites/:id/join` · `/invites/:id/dismiss` |
+| GET | `/api/tournaments` |
+| POST | `/api/tournaments` · `/join-by-code` · `/:id/join` · `/:id/leave` · `/:id/settings` · `/:id/seed` · `/:id/bots` · `/:id/start` · `/:id/next-round` · `/:id/ready` · `/:id/kick` · `/:id/close` · `/:id/delete` |
+
+---
+
+## 9. Files
 
 ```
-git pull && npm install && pm2 restart gomoku
+server/
+  server.js       Express on PORT, trust proxy, sessions, static files, wiring
+  auth.js         register/login/logout/sessions, password hashing, account storage
+  account.js      account tools (change password, delete account)
+  moderation.js   legacy mutes/bans (no longer enforced), role helpers
+  friends.js      friends, requests, online status, invitations
+  profiles.js     optional profile pictures (a preset id per player)
+  menu.js         one request for friends + lobbies + live games
+  matches.js      quick match, rooms, lobby, running matches, clocks
+  ranked.js       competitive matchmaking: queue, accept phase, Elo windows, pairing
+  ratings.js      Elo maths, ranked game log, leaderboard, profile stats
+  tournaments.js  knockout tournaments: brackets, seeding, rounds, bots
+  bot.js          the casual Gomoku opponent
+  feedback.js     anonymous ideas/bug reports
+  backup.js       automatic + manual backups, /api/admin routes
+  restore.js      command-line restore
+  rules.js        Gomoku rules: legal move, five in a row, draw
+  db.js           PostgreSQL connection (only with DATABASE_URL) + SQL schema
+public/
+  index / login / matchmaking / lobby / game / leaderboard / local   .html .css .js
+  tournament.js/.css        the Tournament tab, the bracket chart
+  profile-card.js/.css      the player card opened from a friend name
+  account-dialog.js/.css    the Account popup (password, username, delete my account)
+  drag-layout.js            reorder the cards (saved in the browser)
+  api.js                    the one fetch helper
+  session.js                user name, logout, avatar button
+  avatar.js / avatar-picker.js   profile pictures and the picker dialog
+  style.css                 shared colours, board, buttons, avatars, dropdowns…
+data/  (not in git - only used without DATABASE_URL, plus the backups)
+  users.json friends.json profiles.json ratings.json moderation.json feedback.json backups/
 ```
 
-Matches and login sessions are kept in memory, so a restart ends running
-matches and logs everybody out. Set `SESSION_SECRET` in `.env` on the server.
+---
 
-## Git
+## 10. Troubleshooting
+
+* **"SESSION_SECRET is not set"** - put one in `.env` (see above); otherwise everyone is logged out on restart.
+* **Port 3000 is already in use** - another server is running; stop it (`Ctrl+C`) or set another `PORT`.
+* **Other devices cannot connect** - check the firewall rule, that both devices are on the same network, and use the LAN IP (`ipconfig`), not `localhost`.
+* **Data disappeared after a restart** - accounts/friends/ratings persist, but matches, tournaments and sessions are in memory by design.
+* **Lost the admin token** - read it from `.env`; it has no other copy.
+
+## 11. Git
 
 Never commit `node_modules/`, `.env`, `data/` or `dist/` (already in `.gitignore`).
 Pull before you start, push small commits often.
