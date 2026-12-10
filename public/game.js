@@ -39,6 +39,16 @@
   var resultAgainBtn = document.getElementById('result-again');
   var resultCloseBtn = document.getElementById('result-close');
   var resultLeaveBtn = document.getElementById('result-leave');
+  var resultReportBtn = document.getElementById('result-report');
+  var reportBtn = document.getElementById('report-btn');
+  var reportDialog = document.getElementById('report-dialog');
+  var reportForm = document.getElementById('report-form');
+  var reportName = document.getElementById('report-name');
+  var reportReason = document.getElementById('report-reason');
+  var reportText = document.getElementById('report-text');
+  var reportNote = document.getElementById('report-note');
+  var reportSend = document.getElementById('report-send');
+  var reportCancel = document.getElementById('report-cancel');
   var confettiEl = document.getElementById('confetti');
 
   var query = new URLSearchParams(window.location.search);
@@ -651,6 +661,103 @@
     }
   }
 
+  // ---------- REPORTING THE OPPONENT ----------
+
+  // The other player of this game (null for spectators, the computer, or nobody yet).
+  function opponentName(m) {
+    if (spectating || !m || m.bot || !m.myColor) return null;
+    var opp = m.players[m.myColor === 'black' ? 'white' : 'black'];
+    return opp ? opp.username : null;
+  }
+
+  function renderReport(m) {
+    var name = opponentName(m);
+    var show = Boolean(name) && (m.status === 'playing' || m.status === 'finished');
+    reportBtn.hidden = !show;
+    resultReportBtn.hidden = !show;
+  }
+
+  function openReport() {
+    var name = opponentName(state);
+    if (!name) return;
+    reportName.textContent = name;
+    reportNote.textContent = '';
+    reportNote.className = 'note';
+    reportText.value = '';
+    reportReason.value = 'engine';
+    reportSend.disabled = false;
+    if (typeof reportDialog.showModal === 'function') reportDialog.showModal();
+    else reportDialog.setAttribute('open', '');
+  }
+
+  function closeReport() {
+    if (typeof reportDialog.close === 'function') reportDialog.close();
+    else reportDialog.removeAttribute('open');
+  }
+
+  reportBtn.onclick = openReport;
+  resultReportBtn.onclick = openReport;
+  reportCancel.onclick = closeReport;
+  reportForm.onsubmit = function (event) {
+    event.preventDefault();
+    reportSend.disabled = true;
+    reportNote.className = 'note';
+    reportNote.textContent = 'Sending…';
+    api('POST', '/api/match/' + encodeURIComponent(matchId) + '/report', {
+      reason: reportReason.value, text: reportText.value,
+    }).then(function (data) {
+      reportNote.textContent = data.message || 'Thank you. The admins will look at it.';
+      setTimeout(closeReport, 1600);
+    }).catch(function (e) {
+      reportNote.className = 'note error';
+      reportNote.textContent = e.message;
+      reportSend.disabled = false;
+    });
+  };
+
+  // ---------- LEAVING THE TAB DURING YOUR TURN (anti-cheat) ----------
+  // When a player switches to another tab or window during their own turn, the server
+  // is told (and again when they come back). The server only counts it on the player's
+  // own turn and measures the time itself. Admins see it next to the game replay.
+
+  var awaySent = false;
+
+  function myTurnNow() {
+    return !spectating && Boolean(state) && state.status === 'playing' && !state.bot &&
+      Boolean(state.myColor) && state.myColor === state.turn && performance.now() >= startsAt;
+  }
+
+  function sendAway(away) {
+    if (!matchId) return;
+    try {
+      fetch('/api/match/' + encodeURIComponent(matchId) + '/away', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,   // still delivered when the tab is being hidden or closed
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ away: away }),
+      }).catch(function () { /* not important enough to show an error */ });
+    } catch (e) { /* very old browser */ }
+  }
+
+  function wentAway() {
+    if (awaySent || !myTurnNow()) return;
+    awaySent = true;
+    sendAway(true);
+  }
+
+  function cameBack() {
+    if (!awaySent) return;
+    awaySent = false;
+    sendAway(false);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) wentAway(); else cameBack();
+  });
+  window.addEventListener('blur', wentAway);
+  window.addEventListener('focus', cameBack);
+
   // ---------- TALKING TO THE SERVER ----------
 
   function applyState(m) {
@@ -678,6 +785,7 @@
     renderTurn(m);
     renderWatch(m);
     renderRestart(m);
+    renderReport(m);
     if (m.status === 'finished') {
       renderResult(m);
       if (!spectating) showResult(m);   // the win / lose card is for the two players; spectators get the text line

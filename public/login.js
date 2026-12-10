@@ -394,6 +394,15 @@ form.onsubmit = function (event) {
     });
 };
 
+// Sent here because the account was banned (api.js keeps the message for this page).
+try {
+  var bannedText = sessionStorage.getItem('gomoku:banned');
+  if (bannedText) {
+    sessionStorage.removeItem('gomoku:banned');
+    errorBox.textContent = bannedText;
+  }
+} catch (e) { /* private mode */ }
+
 // Already logged in? Skip this page.
 api('GET', '/api/me').then(function () {
   window.location.replace('matchmaking.html');

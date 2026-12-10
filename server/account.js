@@ -46,6 +46,9 @@ router.post('/api/account/username', auth.requireAuth, wrap(async (req, res) => 
   friends.renameUser(me, wanted);
   profiles.renameUser(me, wanted);
   ratings.renamePlayer(me, wanted);
+  // Bans, anti-cheat flags and reports follow the new name (loaded here to avoid a require loop).
+  require('./moderation').renameUser(me, wanted);
+  require('./anticheat').renameUser(me, wanted);
   req.session.user.username = wanted;
   req.session.save(() => res.json({ user: { username: wanted, avatar: profiles.getAvatar(wanted) } }));
 }));

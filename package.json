@@ -7,7 +7,11 @@
   "scripts": {
     "start": "node server/server.js",
     "restore": "node server/restore.js",
-    "test": "node --test test/rules.test.js test/settings.test.js test/matches.test.js test/ratings.test.js test/ranked.test.js test/leaderboard.test.js test/tournaments.test.js test/bot.test.js test/changelog.test.js test/email-auth.test.js"
+    "ban": "node server/admin-cli.js ban",
+    "unban": "node server/admin-cli.js unban",
+    "bans": "node server/admin-cli.js bans",
+    "suspects": "node server/admin-cli.js suspects",
+    "test": "node --test test/rules.test.js test/settings.test.js test/matches.test.js test/ratings.test.js test/ranked.test.js test/leaderboard.test.js test/tournaments.test.js test/bot.test.js test/changelog.test.js test/email-auth.test.js test/anticheat.test.js"
   },
   "engines": {
     "node": ">=18"

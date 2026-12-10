@@ -161,7 +161,8 @@ games. See `game.html` for the countdown, the bars and the low-time colours.
 | `DATA_DIR` | `./data` | Where the JSON files live |
 | `BACKUP_INTERVAL_HOURS` | `6` | Automatic backup interval (only when something changed) |
 | `BACKUP_KEEP` | `30` | How many backup files to keep |
-| `ADMIN_TOKEN` | empty | Switches on the `/api/admin/...` backup routes (header `x-admin-token`) |
+| `ADMIN_TOKEN` | empty | Switches on the `/api/admin/...` backup routes and the `npm run ban` terminal commands (header `x-admin-token`) |
+| `ADMIN_USERS` | empty | Usernames (comma separated) that get the **Admin** page: bans, anti-cheat, reports, replays |
 
 `DATA_DIR`, backup settings and the token are read when the server starts -
 **restart after changing them**.
@@ -194,6 +195,51 @@ list is visible to everybody **without names**. It is stored in the `feedback` t
 
 `ADMIN_TOKEN` switches on the backup routes (see the next section). There is no web
 page for them - use `curl` or Postman.
+
+### Bans and anti-cheat
+
+**Admins** are the usernames in `ADMIN_USERS` in `.env` (e.g. `ADMIN_USERS=lauge,sophey`,
+restart after changing it). They see an **Admin** link in the top bar of the matchmaking
+page, which opens `admin.html`:
+
+* **Suspicious players** - most suspicious first, with a score and the signs behind it.
+* **A player** - their signs, every checked game, the reports about them, and Ban/Unban.
+* **Replay** - any checked game move by move, with the thinking time of every move as a
+  chart (forced moves are marked) and the numbers the checks are based on.
+* **Reports** - what players reported (the 🚩 Report button in a game), "Mark handled".
+* **Ban a player** - by name, with a reason the player sees.
+
+A **ban** logs the player out at once, refuses their login ("This account is banned:
+reason"), makes them lose the game they are playing (the opponent wins, Elo as usual),
+takes them out of the ranked queue, and hides them from the leaderboard. Unban undoes
+all of it except the lost game. Admins cannot be banned.
+
+From the **server terminal** (needs `ADMIN_TOKEN` in `.env`, talks to the running server):
+
+```
+npm run ban -- <username> [reason...]
+npm run unban -- <username>
+npm run bans
+npm run suspects
+```
+
+**Anti-cheat never bans by itself.** After every ranked and tournament game between two
+people, `server/anticheat.js` checks each player:
+
+| Sign | What it means |
+|---|---|
+| `steady-timing` | almost the same thinking time on every move (people are fast on easy moves and slow on hard ones) |
+| `no-fast-forced` | not faster when there was only one move (blocking a four) - people block at once |
+| `left-tab` | left the game tab/window in many of their own turns (the browser reports it) |
+| `elo-jump` | +150 Elo or more within 24 hours |
+| `upset-streak` | 3+ wins in a row against players rated 150+ higher |
+| reports | different opponents reported the player |
+
+The signs of the last 30 days add up to a score (low / medium / high). A flag is a
+reason to look closer, never proof: a very good player can trigger it, and a careful
+cheater can avoid some of it. The limits are in `LIMITS` at the top of
+`server/anticheat.js`. Checked games and reports are stored in `data/anticheat.json`
+(or the `anticheat_state` table); the newest 2000 games are kept.
 
 ---
 
@@ -278,12 +324,19 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | `/api/account/password` | `{ currentPassword, newPassword }` |
 | POST | `/api/account/delete` | `{ password }` → removes the account too |
 
-**Moderation** (admins only)
+**Moderation and anti-cheat** (admins from `ADMIN_USERS`, or the header `x-admin-token`)
 
 | Method | Route | Sends |
 |---|---|---|
-| GET | `/api/moderation/users` | the account list with online/muted/banned |
-| POST | `/api/moderation/mute` · `unmute` · `ban` · `unban` | `{ username, minutes?, reason? }` |
+| GET | `/api/moderation/me` | `{ admin }` - any logged-in player |
+| GET | `/api/moderation/users` | the account list with online/admin/banned |
+| POST | `/api/moderation/ban` · `unban` | `{ username, reason? }` |
+| GET | `/api/anticheat/overview` | suspicious players (score, signs) + the latest reports |
+| GET | `/api/anticheat/player/:name` | one player's signs, checked games and reports |
+| GET | `/api/anticheat/game/:id` | one checked game with every move and thinking time |
+| POST | `/api/anticheat/reports/:id/handled` | `{ undo? }` |
+| POST | `/api/match/:id/report` | `{ reason: engine\|abuse\|other, text? }` - a player reports the opponent |
+| POST | `/api/match/:id/away` | `{ away }` - the game page, when the player leaves/returns during their turn |
 | POST | `/api/account/delete` | `{ password }` - deletes your own account |
 
 **Playing**
@@ -322,7 +375,9 @@ server/
   server.js       Express on PORT, trust proxy, sessions, static files, wiring
   auth.js         register/login/logout/sessions, password hashing, account storage
   account.js      account tools (change password, delete account)
-  moderation.js   legacy mutes/bans (no longer enforced), role helpers
+  moderation.js   bans (enforced), admins from ADMIN_USERS, /api/moderation routes
+  anticheat.js    anti-cheat: move timing, forced moves, tab switches, Elo patterns, reports
+  admin-cli.js    npm run ban / unban / bans / suspects (terminal, uses ADMIN_TOKEN)
   friends.js      friends, requests, online status, invitations
   profiles.js     optional profile pictures (a preset id per player)
   chat.js         one chat per match (in memory)
@@ -342,6 +397,7 @@ public/
   tournament.js/.css        the Tournament tab, the bracket chart
   profile-card.js/.css      the player card opened from a chat or friend name
   account-dialog.js/.css    the Account popup (password, username, delete my account)
+  admin.html/.js/.css       the Admin page: bans, anti-cheat list, reports, game replays
   drag-layout.js            reorder the cards (saved in the browser)
   chat-panel.js             the in-game/lobby chat dock
   api.js                    the one fetch helper

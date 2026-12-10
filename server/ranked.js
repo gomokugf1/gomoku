@@ -251,6 +251,17 @@ router.post('/api/ranked/decline', (req, res) => {
   res.json(statusFor(user));
 });
 
+// A banned player: out of the queue, and a found match they had not started is canceled
+// (the other player keeps their place in the queue if they had accepted).
+function removePlayer(username) {
+  queue.delete(username);
+  const proposal = proposals.get(username);
+  if (proposal) {
+    proposal.accepted.delete(username);
+    cancelProposal(proposal, 'banned', username);
+  }
+}
+
 // Empty the queue and drop found matches (used by the restart in maintenance mode).
 function reset() {
   queue.clear();
@@ -262,6 +273,7 @@ module.exports = router;
 module.exports.isQueued = isQueued;
 module.exports.busyReason = busyReason;
 module.exports.reset = reset;
+module.exports.removePlayer = removePlayer;
 module.exports.ACCEPT_MS = ACCEPT_MS;
 module.exports.STAGES = STAGES;
 module.exports.maxDiffFor = maxDiffFor;

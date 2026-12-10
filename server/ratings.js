@@ -272,9 +272,13 @@ function record(usernameA, usernameB, scoreA) {
 
 // ---------- LEADERBOARD ----------
 
+// server.js sets this to moderation.isBanned: banned players are left out of the ranking.
+let hiddenCheck = () => false;
+function setHiddenCheck(fn) { hiddenCheck = typeof fn === 'function' ? fn : () => false; }
+
 function sortedPlayed() {
   return Array.from(players.values())
-    .filter((p) => p.wins + p.losses + p.draws > 0)
+    .filter((p) => p.wins + p.losses + p.draws > 0 && !hiddenCheck(p.username))
     .sort((x, y) => (y.elo - x.elo) || (y.wins - x.wins) || (x.losses - y.losses) ||
       x.username.toLowerCase().localeCompare(y.username.toLowerCase()));
 }
@@ -354,6 +358,16 @@ function profile(username) {
   };
 }
 
+// Every rated game of one player since `sinceMs` (oldest first). Used by the anti-cheat
+// checks for sudden Elo jumps and win streaks against much stronger players.
+function gamesFor(username, sinceMs) {
+  const key = String(username || '').toLowerCase();
+  const since = Number(sinceMs) || 0;
+  return games
+    .filter((g) => (g.black.toLowerCase() === key || g.white.toLowerCase() === key) && Date.parse(g.at) >= since)
+    .map((g) => ({ ...g }));
+}
+
 // An account is deleted: take its rating row away too (the game log stays).
 function removePlayer(username) {
   const key = String(username).toLowerCase();
@@ -426,6 +440,7 @@ function retryDatabase() {
 
 module.exports = {
   START_ELO, K_FACTOR, expectedScore, eloChange, get, record, profile, removePlayer, renamePlayer,
+  gamesFor, setHiddenCheck,
   init, flush, leaderboard, snapshot, restore, retryDatabase, consumeChanged, markChanged, status,
   DATA_DIR,
 };

@@ -91,6 +91,7 @@ function start() {
     if (stopping) return;
     stopping = true;
     try { if (ratings.consumeChanged()) await create(); } catch (e) { logFail(e); }
+    try { await require('./anticheat').flush(); } catch (e) { console.error('anticheat: last save failed:', e.message); }
     process.exit(0);
   };
   process.on('SIGINT', stop);

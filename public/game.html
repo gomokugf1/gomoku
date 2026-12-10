@@ -50,6 +50,7 @@
     <button id="restart" class="primary">Restart</button>
     <button id="leave" class="ghost">Leave</button>
     <button id="rules-btn" type="button" class="ghost" data-rules>&#128214; Rules</button>
+    <button id="report-btn" type="button" class="ghost" hidden>&#128681; Report</button>
   </div>
   <div id="restart-status" class="restart-status"></div>
 
@@ -79,8 +80,30 @@
         <button type="button" id="result-close" class="ghost">View board</button>
         <button type="button" id="result-leave" class="ghost">Main menu</button>
       </div>
+      <button type="button" id="result-report" class="result-report" hidden>&#128681; Report this player</button>
     </div>
   </div>
+
+  <!-- Report the opponent (cheating, rude behaviour). game.js sends it to the admins. -->
+  <dialog id="report-dialog" class="report-dialog" aria-labelledby="report-title">
+    <form id="report-form" method="dialog">
+      <h2 id="report-title">&#128681; Report <span id="report-name">player</span></h2>
+      <p class="sub">The admins look at every report, together with a replay of the game. Nothing happens to the player automatically.</p>
+      <label for="report-reason">What happened?</label>
+      <select id="report-reason">
+        <option value="engine">They used an engine / cheated</option>
+        <option value="abuse">They were rude or abusive</option>
+        <option value="other">Something else</option>
+      </select>
+      <label for="report-text">Details (optional)</label>
+      <textarea id="report-text" maxlength="500" rows="3" placeholder="What did you notice?"></textarea>
+      <p id="report-note" class="note" role="alert"></p>
+      <div class="row report-actions">
+        <button type="submit" id="report-send" class="primary">Send report</button>
+        <button type="button" id="report-cancel" class="ghost">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="api.js"></script>
   <script src="sounds.js"></script>

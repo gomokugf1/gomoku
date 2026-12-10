@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- admin.html: bans, the anti-cheat list, reports and game replays.
+     Only admins (ADMIN_USERS in the server's .env) can use it; the server checks every request. -->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>GOMOKU · Admin</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <div id="user-bar">
+    <span><strong id="user-name"></strong></span>
+    <a class="bar-link" href="matchmaking.html">&#8592; Matchmaking</a>
+    <button id="logout">Log out</button>
+  </div>
+
+  <h1>&#128737; Admin</h1>
+
+  <p id="admin-gate" class="note" hidden></p>
+
+  <div id="admin-app" class="admin-wrap" hidden>
+
+    <p class="admin-intro">
+      Anti-cheat only <strong>flags</strong> players. A flag is a reason to look closer, not proof:
+      open the player, replay their games, read the reports, and then decide yourself.
+    </p>
+
+    <!-- 1. The most suspicious players first -->
+    <section class="card admin-card" aria-labelledby="suspects-title">
+      <div class="admin-head">
+        <h2 id="suspects-title">&#128269; Suspicious players</h2>
+        <button type="button" id="refresh" class="ghost small">&#8635; Refresh</button>
+      </div>
+      <p id="suspects-sub" class="sub"></p>
+      <div id="suspects" class="admin-list"></div>
+    </section>
+
+    <!-- 2. One player, opened from a list -->
+    <section class="card admin-card" id="player-card" aria-labelledby="player-title" hidden>
+      <div class="admin-head">
+        <h2 id="player-title"></h2>
+        <button type="button" id="player-close" class="ghost small">Close</button>
+      </div>
+      <p id="player-sub" class="sub"></p>
+      <div id="player-ban" class="ban-box"></div>
+      <h3>Signs in the last 30 days</h3>
+      <ul id="player-signs" class="signs"></ul>
+      <h3>Checked games <small class="sub">(ranked and tournament)</small></h3>
+      <div id="player-games" class="admin-list"></div>
+      <h3>Reports about this player</h3>
+      <div id="player-reports" class="admin-list"></div>
+    </section>
+
+    <!-- 3. A game replay with the thinking time of every move -->
+    <section class="card admin-card" id="replay-card" aria-labelledby="replay-title" hidden>
+      <div class="admin-head">
+        <h2 id="replay-title">Replay</h2>
+        <button type="button" id="replay-close" class="ghost small">Close</button>
+      </div>
+      <p id="replay-sub" class="sub"></p>
+      <div class="replay-layout">
+        <div class="replay-board-col">
+          <div id="replay-board" class="replay-board" aria-label="Board position"></div>
+          <div class="replay-controls">
+            <button type="button" id="rp-first" class="ghost small" aria-label="First move">&#9198;</button>
+            <button type="button" id="rp-prev" class="ghost small" aria-label="Previous move">&#9664;</button>
+            <button type="button" id="rp-play" class="small">&#9654; Play</button>
+            <button type="button" id="rp-next" class="ghost small" aria-label="Next move">&#9654;</button>
+            <button type="button" id="rp-last" class="ghost small" aria-label="Last move">&#9197;</button>
+          </div>
+          <input type="range" id="rp-slider" min="0" max="0" value="0" aria-label="Move">
+          <p id="rp-info" class="sub rp-info"></p>
+        </div>
+        <div class="replay-side">
+          <div id="replay-analysis"></div>
+        </div>
+      </div>
+      <h3>Thinking time per move</h3>
+      <div id="time-chart" class="time-chart"></div>
+      <details class="move-table-box">
+        <summary>All moves as a table</summary>
+        <div id="move-table" class="admin-list"></div>
+      </details>
+    </section>
+
+    <!-- 4. Reports from players -->
+    <section class="card admin-card" aria-labelledby="reports-title">
+      <div class="admin-head">
+        <h2 id="reports-title">&#128681; Reports</h2>
+        <label class="check"><input type="checkbox" id="show-handled"> Show handled</label>
+      </div>
+      <div id="reports" class="admin-list"></div>
+    </section>
+
+    <!-- 5. Ban by name, and everybody who is banned -->
+    <section class="card admin-card" aria-labelledby="ban-title">
+      <h2 id="ban-title">&#9940; Ban a player</h2>
+      <p class="sub">A banned player is logged out at once, cannot log in, loses the game they are playing, and disappears from the leaderboard. Unban to undo it.</p>
+      <form id="ban-form" class="row" autocomplete="off">
+        <input id="ban-name" list="all-users" placeholder="Username" maxlength="20" required>
+        <datalist id="all-users"></datalist>
+        <input id="ban-reason" placeholder="Reason (the player sees it)" maxlength="200">
+        <button type="submit" class="primary">Ban</button>
+      </form>
+      <p id="ban-note" class="note" role="alert"></p>
+      <h3>Banned players</h3>
+      <div id="banned" class="admin-list"></div>
+    </section>
+  </div>
+
+  <div id="admin-tooltip" class="admin-tooltip" role="tooltip" hidden></div>
+
+  <script src="api.js"></script>
+  <script src="session.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

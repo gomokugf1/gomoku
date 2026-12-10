@@ -83,6 +83,7 @@ router.post('/api/site/restart', auth.requireAuth, adminOnly, async (req, res, n
     const supervised = Boolean(process.env.pm_id || process.env.PM2_HOME || process.env.INVOCATION_ID);
     if (supervised) {
       res.json({ restarting: true, mode: 'process', backup: backupFile });
+      require('./anticheat').flush();           // the last checked games are written first
       setTimeout(() => process.exit(0), 400);   // pm2 / systemd starts it again
       return;
     }

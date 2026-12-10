@@ -25,6 +25,20 @@ const feedbackRouter = require('./feedback');
 const changelogRouter = require('./changelog');
 const maintenance = require('./maintenance');
 const backup = require('./backup');
+const moderation = require('./moderation');
+const anticheat = require('./anticheat');
+
+// ---------- BANS AND ANTI-CHEAT WIRING ----------
+// A banned account cannot log in, drops out of the leaderboard, and is taken out of
+// the ranked queue and every game at the moment it is banned.
+auth.setLoginBlockCheck((username) => moderation.banMessage(username));
+ratings.setHiddenCheck((username) => moderation.isBanned(username));
+moderation.setBanHook((username) => {
+  rankedRouter.removePlayer(username);
+  matchesRouter.kickPlayer(username);
+});
+// Every finished ranked / tournament game is checked for engine help (server/anticheat.js).
+matchesRouter.setFinishHook((m) => anticheat.recordGame(m));
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -69,6 +83,14 @@ app.use('/api', (req, res, next) => {
   const gone = username && auth.isGone(username);
   if (!gone) return next();
   req.session.destroy(() => res.status(401).json({ error: 'This account no longer exists.' }));
+});
+
+// A banned account is logged out on its next request (and cannot log in again).
+app.use('/api', (req, res, next) => {
+  const username = req.session && req.session.user && req.session.user.username;
+  const message = username && moderation.banMessage(username);
+  if (!message) return next();
+  req.session.destroy(() => res.status(403).json({ error: message, banned: true }));
 });
 
 // Every logged-in request counts as "seen", so friends can show who is online.
@@ -117,6 +139,8 @@ app.use(feedbackRouter.router);     // /api/feedback/... (anonymous ideas)
 app.use(changelogRouter.router);    // /api/changelog/... (the news list)
 app.use(maintenance.router);      // /api/site-status /api/site/... (announcement, restart)
 app.use(backup.router);          // /api/admin/... (backups, needs ADMIN_TOKEN)
+app.use(moderation.router);      // /api/moderation/... (bans: admins from ADMIN_USERS, or the terminal)
+app.use(anticheat.router);       // /api/match/:id/away|report + /api/anticheat/... (admins)
 
 // The leaderboard: top players by Elo, your own rank (even if you are not in the top) and the latest games.
 app.get('/api/leaderboard', auth.requireAuth, (req, res) => {
@@ -148,7 +172,8 @@ app.use((err, req, res, next) => {
 });
 
 // Everything that keeps data in PostgreSQL loads it before the server listens.
-Promise.all([ratings.init(), auth.init(), friendsRouter.init(), profiles.init(), feedbackRouter.init(), changelogRouter.init()]).then(() => {
+Promise.all([ratings.init(), auth.init(), friendsRouter.init(), profiles.init(), feedbackRouter.init(), changelogRouter.init(),
+  moderation.init(), anticheat.init()]).then(() => {
   app.listen(PORT, () => {
     console.log('GOMOKU server on http://localhost:' + PORT + '  (accounts: ' + auth.storeDescription + ')');
     backup.start();

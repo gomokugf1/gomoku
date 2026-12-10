@@ -24,6 +24,15 @@ window.sessionReady = api('GET', '/api/me').then(function (data) {
 });
 window.sessionReady.catch(function () { /* each page shows its own error */ });
 
+// Admins (ADMIN_USERS in the server's .env) get a link to the Admin page.
+window.sessionReady.then(function () {
+  var link = document.getElementById('admin-link');
+  if (!link) return;
+  api('GET', '/api/moderation/me').then(function (data) {
+    if (data.admin) link.hidden = false;
+  }).catch(function () { /* not an admin, or an older server */ });
+}).catch(function () {});
+
 (function () {
   var logoutBtn = document.getElementById('logout');
   if (!logoutBtn) return;

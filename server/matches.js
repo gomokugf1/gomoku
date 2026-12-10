@@ -88,6 +88,8 @@ function createMatch(username, visibility) {
     clock: { black: CLOCK_MS, white: CLOCK_MS }, // time left for each colour, as it was when the current turn began
     turnStartedAt: null,                       // when the current turn began (the running clock counts from here)
     endedAt: null,
+    history: [],                               // every move of the current game: [row, col, 'b'|'w', thinking ms] (anti-cheat)
+    away: {},                                  // username -> { events, ms, turns: [move numbers], since } (anti-cheat)
     updated: Date.now(),
   };
   matches.set(m.id, m);
@@ -338,6 +340,8 @@ function beginGame(m) {
   m.clock = { black: CLOCK_MS, white: CLOCK_MS };
   m.turnStartedAt = m.startedAt;   // the starter's clock begins when the coin has landed
   m.endedAt = null;
+  m.history = [];
+  m.away = {};
   touch(m);
   if (m.bot) maybeBotMove(m);
 }
@@ -370,6 +374,10 @@ function maybeBotMove(m) {
 
 // One stone is placed: used by the move route and by the bot.
 function applyMove(m, color, row, col) {
+  // How long the player thought about this move (kept for the anti-cheat checks).
+  const thinkMs = m.turnStartedAt ? Math.max(0, Date.now() - m.turnStartedAt) : 0;
+  if (Array.isArray(m.history)) m.history.push([row, col, color === 'black' ? 'b' : 'w', thinkMs]);
+  closeAway(m, m.players[color]);
   settleClock(m);                  // the time of this turn is taken from the player who moves
   m.board[row][col] = color;
   m.moves++;
@@ -399,10 +407,79 @@ function finish(m, winner, reason, line) {
     m.seriesWins[name] = (m.seriesWins[name] || 0) + 1;
   }
   rateRanked(m, winner);
+  for (const name of Object.keys(m.away || {})) closeAway(m, name);
+  try { onFinish(m); } catch (e) { console.error('Could not save the game for the anti-cheat checks:', e.message); }
   scheduleNextRound(m, reason);
   if (m.tournamentId) {
     // server/tournaments.js requires this file, so it is loaded only when it is really needed.
     try { require('./tournaments').matchFinished(m); } catch (e) { console.error('Could not update the tournament:', e.message); }
+  }
+}
+
+// ---------- ANTI-CHEAT HELPERS ----------
+// The browser tells the server when a player leaves the game tab or window during their
+// own turn (and when they come back). Only the server's clock is trusted for the times.
+
+const MAX_AWAY_EVENTS = 300;            // per player per game, so a broken page cannot flood
+let onFinish = () => {};                // server.js -> anticheat.recordGame
+function setFinishHook(fn) { onFinish = typeof fn === 'function' ? fn : () => {}; }
+
+function closeAway(m, username) {
+  const a = m.away && username ? m.away[username] : null;
+  if (!a || !a.since) return;
+  a.ms += Math.max(0, Date.now() - a.since);
+  a.since = null;
+}
+
+// Returns null when it was recorded, or an error text.
+function recordAway(id, username, away) {
+  const m = matches.get(id);
+  if (!m || !inMatch(m, username)) return 'You are not in this match.';
+  const color = colorOf(m, username);
+  if (!color || m.status !== 'playing' || m.bot) return null;   // nothing to record
+  if (!m.away) m.away = {};
+  const a = m.away[username] || (m.away[username] = { events: 0, ms: 0, turns: [], since: null });
+  if (away) {
+    if (a.since || a.events >= MAX_AWAY_EVENTS) return null;
+    if (m.turn !== color || Date.now() < (m.startedAt || 0)) return null; // only the player's own turn counts
+    a.since = Date.now();
+    a.events++;
+    if (!a.turns.includes(m.moves)) a.turns.push(m.moves);
+  } else {
+    closeAway(m, username);
+  }
+  return null;
+}
+
+// Who can be reported from this match: the opponent of a player (never the computer).
+function reportTarget(id, username) {
+  const m = matches.get(id);
+  if (!m) return { error: 'That match no longer exists.', status: 404 };
+  const color = colorOf(m, username) || (m.players.black === username ? 'black' : m.players.white === username ? 'white' : null);
+  if (!color) return { error: 'Only the players of a game can report.', status: 403 };
+  const target = m.players[other(color)];
+  if (!target) return { error: 'There is nobody to report yet.', status: 400 };
+  if (m.bot || target === BOT_NAME) return { error: 'The computer cannot be reported.', status: 400 };
+  return { target, ranked: Boolean(m.ranked), tournament: Boolean(m.tournamentId), matchId: m.id, gameNo: m.gameNo };
+}
+
+// A banned player is taken out of everything at once: a running game is lost
+// (the opponent wins, ranked Elo is paid as usual) and lobbies go on without them.
+function kickPlayer(username) {
+  for (const m of [...matches.values()]) {
+    if (m.status === 'playing') {
+      const color = colorOf(m, username);
+      if (!color) continue;
+      m.left.add(username);
+      finish(m, other(color), 'left');
+      touch(m);
+    } else if ((m.status === 'waiting' || m.status === 'ready') && inMatch(m, username)) {
+      leaveLobby(m, username);
+    } else if (m.status === 'finished' && inMatch(m, username)) {
+      m.left.add(username);
+      clearNextRound(m);
+      touch(m);
+    }
   }
 }
 
@@ -862,3 +939,8 @@ module.exports.liveList = liveList;
 module.exports.chatAccess = chatAccess;
 module.exports.runningCount = runningCount;
 module.exports.resetAll = resetAll;
+module.exports.setFinishHook = setFinishHook;
+module.exports.recordAway = recordAway;
+module.exports.reportTarget = reportTarget;
+module.exports.kickPlayer = kickPlayer;
+module.exports.BOT_NAME = BOT_NAME;

@@ -65,7 +65,8 @@ Useful settings:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Send signup codes through SMTP instead |
 | `OTP_TTL_SECONDS` | How long a signup code lives (default 600 = 10 min) |
 | `OTP_RESEND_COOLDOWN_SECONDS` | Wait before a code can be resent (default 60) |
-| `ADMIN_TOKEN` | Switches on the backup routes (see section 9) |
+| `ADMIN_TOKEN` | Switches on the backup routes (see section 9) and `npm run ban -- name` in the terminal |
+| `ADMIN_USERS` | Usernames that get the Admin page (bans, anti-cheat, reports), e.g. `lauge,sophey` |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP` | Automatic backup interval and how many to keep |
 
 Without a mail provider the signup code is printed in the server log and
