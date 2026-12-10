@@ -1,4 +1,4 @@
-/* chat.css: the public menu chat and the in-game chat dock. */
+/* chat.css: the in-game / lobby chat dock. */
 
 /* ---------- SHARED MESSAGE LIST ---------- */
 
@@ -115,7 +115,7 @@
   white-space: nowrap;
 }
 
-/* The sender's Elo, next to their name in the public menu chat. */
+/* The sender's Elo, next to their name in the chat. */
 .chat-msg-elo {
   flex: none;
   padding: 0 7px;
@@ -174,97 +174,6 @@
   font-size: 13px;
   font-style: italic;
   text-align: center;
-}
-
-/* ---------- PUBLIC CHAT OVERLAY (left side of the matchmaking page) ---------- */
-
-.menu-chat-dock {
-  position: fixed;
-  top: 72px;
-  left: 14px;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: calc(100vw - 28px);
-  pointer-events: none;
-}
-
-.menu-chat-dock > * {
-  pointer-events: auto;
-}
-
-.menu-chat-toggle {
-  padding: 8px 16px;
-  border: 2px solid #b8860b;
-  border-radius: 999px;
-  background: linear-gradient(140deg, #ffd97a, #e2a84b);
-  color: #2b1a0a;
-  font-size: 14px;
-  font-weight: bold;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
-}
-
-.menu-chat-toggle:hover:not(:disabled) {
-  background: linear-gradient(140deg, #ffe8a3, #f0b95b);
-}
-
-/* opening and closing: the panel slides out to the left and back in from it */
-.menu-chat-dock #menu-chat-panel {
-  transform-origin: top left;
-  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.12), visibility 0s linear 0s;
-  will-change: transform;
-}
-
-.menu-chat-dock.closed #menu-chat-panel {
-  visibility: hidden;
-  transform: translateX(calc(-100% - 24px));   /* fully off the screen, to the left */
-  pointer-events: none;
-  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.24s;
-}
-
-/* the chat can be resized with the handle in its corner (the size is remembered) */
-.menu-chat-dock .chat-card {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;   /* the saved size is the whole card, padding included */
-  width: 330px;
-  height: 380px;
-  min-width: 250px;
-  min-height: 220px;
-  max-width: min(560px, calc(100vw - 28px));
-  max-height: calc(100vh - 150px);
-  margin: 0;
-  overflow: hidden;
-  resize: both;
-  animation: none;   /* its fill mode would override the open/close transition */
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
-}
-
-.menu-chat-dock .chat-card .chat-messages {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-  max-height: none;
-}
-
-@media (max-width: 700px) {
-  .menu-chat-dock {
-    top: auto;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    width: auto;
-    max-width: none;
-  }
-
-  .menu-chat-dock .chat-card {
-    width: 100%;
-    height: 320px;
-    max-height: 45vh;
-    resize: none;
-  }
 }
 
 .chat-note {
@@ -461,8 +370,7 @@
   .chat-msg-action,
   .chat-toggle,
   .chat-toggle.ping,
-  .chat-panel,
-  .menu-chat-dock #menu-chat-panel {
+  .chat-panel {
     animation: none !important;
     transition: none !important;
   }

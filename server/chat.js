@@ -1,14 +1,11 @@
 // server/chat.js
-// Small in-memory chats:
-//   * one public menu chat (the matchmaking page)
-//   * one chat per match (players, and watchers of a public match)
+// Small in-memory chats: one chat per match (players, and watchers of a public match).
+// (The public menu chat on the matchmaking page was removed.)
 //
 // Messages are kept in memory (a restart clears them), like matches. Polling with
 // ?after=<id> only returns what is new, so an idle chat costs almost nothing.
 //
 // Routes (all need a login):
-//   GET  /api/chat/menu?after=<id>          { messages, lastId }
-//   POST /api/chat/menu                     { text } -> { message }
 //   GET  /api/match/:id/chat?after=<id>     { messages, lastId }
 //   POST /api/match/:id/chat                { text } -> { message }
 
@@ -20,11 +17,9 @@ const matches = require('./matches');
 const profiles = require('./profiles');
 const ratings = require('./ratings');
 
-const MENU_ROOM = 'menu';
 const MAX_TEXT = 300;
 const KEEP_PER_ROOM = 120;
 const FIRST_LOAD = 60;                 // when opening a chat, show this many recent messages
-const MENU_TTL_MS = 6 * 60 * 60 * 1000; // menu messages disappear after 6 hours
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000; // a match chat with no traffic for 3 hours is dropped
 const RATE_MS = 650;                    // one message per player per room per 0.65 s
 const FLOOD_WINDOW_MS = 10 * 1000;
@@ -102,10 +97,6 @@ function list(roomId, after) {
 function prune() {
   const now = Date.now();
   for (const [id, r] of rooms) {
-    if (id === MENU_ROOM) {
-      r.messages = r.messages.filter((m) => now - m.at < MENU_TTL_MS);
-      continue;
-    }
     if (now - r.touchedAt > ROOM_TTL_MS) rooms.delete(id);
   }
   for (const [key, entry] of lastSent) {
@@ -123,16 +114,6 @@ function afterFrom(req) {
   const n = Number(req.query && req.query.after);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
-
-router.get('/api/chat/menu', auth.requireAuth, (req, res) => {
-  res.json(list(MENU_ROOM, afterFrom(req)));
-});
-
-router.post('/api/chat/menu', auth.requireAuth, (req, res) => {
-  const result = add(MENU_ROOM, req.session.user.username, req.body && req.body.text);
-  if (result.error) return res.status(result.status).json({ error: result.error });
-  res.json({ message: result.message });
-});
 
 router.get('/api/match/:id/chat', auth.requireAuth, (req, res) => {
   const access = matches.chatAccess(req.params.id, req.session.user.username);
@@ -154,4 +135,4 @@ function reset() {
   lastSent.clear();
 }
 
-module.exports = { router, add, list, MENU_ROOM, MAX_TEXT, reset };
+module.exports = { router, add, list, MAX_TEXT, reset };

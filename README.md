@@ -125,16 +125,15 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 | `about.html` | Who are we? - the jobs behind the site |
 | `legal.html` | Terms of use and privacy policy |
 | `login.html` | Log in or create an account (with a smooth login/signup switch) |
-| `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs, plus the public chat overlay on the left |
+| `matchmaking.html` | The hub: **Play**, **Tournament**, **Spectator**, **Leaderboard** and **Friends** tabs |
 | `lobby.html` | Waiting room: the host sets the game settings and starts it |
 | `game.html` | The 19×19 match (or a watched match with `?watch=1`) |
 | `leaderboard.html` | Full leaderboard page |
 | `local.html` | Two players on one computer |
 
 On the matchmaking page the cards can be **dragged into another order** (it is saved
-in your browser), usernames in chat and the friend list open a **profile card**
-(Elo, rank, record, tournament results, recent games), and the **public chat** is a
-resizable overlay on the left.
+in your browser), and usernames in the friend list (and in a match chat) open a
+**profile card** (Elo, rank, record, tournament results, recent games).
 
 ### The ways to play
 
@@ -235,7 +234,7 @@ Most limits are constants at the top of the file that owns them. Restart after a
 | Ranked forfeit time / watchable ranked games | `RANKED_FORFEIT_MS`, `RANKED_WATCHABLE` in `server/matches.js` |
 | Default lobby settings | `DEFAULTS` in `server/settings.js` |
 | Board size (19) | `SIZE` in `server/rules.js` (the pages draw whatever board the server sends) |
-| Chat length/rate/kept messages | `MAX_TEXT`, `RATE_MS`, `FLOOD_MAX`, `KEEP_PER_ROOM`, `MENU_TTL_MS` in `server/chat.js` |
+| Chat length/rate/kept messages | `MAX_TEXT`, `RATE_MS`, `FLOOD_MAX`, `KEEP_PER_ROOM` in `server/chat.js` |
 | Friends limit / "online" window | `MAX_FRIENDS`, `ONLINE_MS` in `server/friends.js` |
 | Login brute-force limits | the `Limiter(...)` lines in `server/auth.js` |
 | Backups | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP` in `.env` |
@@ -291,7 +290,7 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 
 | Method | Route | Sends / Returns |
 |---|---|---|
-| GET | `/api/menu` | `?chatAfter=` → friends, lobbies, live games and chat in one request |
+| GET | `/api/menu` | friends, lobbies and live games in one request |
 | POST | `/api/matchmaking/find` | → `{ matchId, status }` |
 | POST | `/api/match` | `{ visibility }` → `{ matchId, code }` |
 | POST | `/api/match/join` | `{ code }` or `{ matchId }` |
@@ -299,7 +298,6 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | `/api/match/:id/move` | `{ row, col }` |
 | POST | `/api/match/:id/settings` · `start` · `restart` · `leave` | host / player actions |
 | GET | `/api/watch/:id` | spectator view of a started public match |
-| GET | `/api/chat/menu` · POST | the public chat |
 | GET | `/api/match/:id/chat` · POST | a match chat |
 | POST | `/api/ranked/queue` · GET `/status` · POST `/cancel` | competitive matchmaking |
 | GET | `/api/leaderboard` | `?limit=` → top players, your row, latest games |
@@ -327,8 +325,8 @@ server/
   moderation.js   legacy mutes/bans (no longer enforced), role helpers
   friends.js      friends, requests, online status, invitations
   profiles.js     optional profile pictures (a preset id per player)
-  chat.js         the public menu chat and one chat per match (in memory)
-  menu.js         one request for friends + lobbies + live games + menu chat
+  chat.js         one chat per match (in memory)
+  menu.js         one request for friends + lobbies + live games
   matches.js      quick match, rooms, lobby, running matches, clocks
   ranked.js       competitive matchmaking: queue, accept phase, Elo windows, pairing
   ratings.js      Elo maths, ranked game log, leaderboard, profile stats

@@ -106,8 +106,8 @@ app.post('/api/profile/avatar', auth.requireAuth, (req, res) => {
   res.json({ user: { username, avatar: result.avatar } });
 });
 
-app.use(chatRouter.router);      // /api/chat/menu + /api/match/:id/chat
-app.use(menuRouter.router);      // /api/menu (friends + lobbies + live + chat in one request)
+app.use(chatRouter.router);      // /api/match/:id/chat (match chat)
+app.use(menuRouter.router);      // /api/menu (friends + lobbies + live in one request)
 app.use(friendsRouter.router);   // /api/friends/...
 app.use(matchesRouter);          // /api/matchmaking/... /api/match/...
 app.use(rankedRouter);           // /api/ranked/... (competitive matchmaking, Elo)

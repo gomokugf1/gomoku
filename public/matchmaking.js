@@ -11,58 +11,6 @@ var codeInput = document.getElementById('code');
 var localBtn = document.getElementById('local');
 var noteEl = document.getElementById('note');
 
-// Public menu chat (also fed by the combined /api/menu request below).
-var menuChatEl = document.getElementById('menu-chat-messages');
-var menuChatForm = document.getElementById('menu-chat-form');
-var menuChatInput = document.getElementById('menu-chat-input');
-var menuChatSend = document.getElementById('menu-chat-send');
-var menuChatNote = document.getElementById('menu-chat-note');
-var menuChatDock = document.getElementById('menu-chat-dock');
-var menuChatToggle = document.getElementById('menu-chat-toggle');
-var menuChatOpen = true;
-var chatSeen = {};          // ids already drawn (own messages arrive twice: once from POST, once from the poll)
-var menuChatAfter = 0;      // ask only for newer messages
-var menuChatFirst = true;
-var menuChatSending = false;
-
-// The public chat floats over the page on the left; open/closed is remembered.
-function setMenuChatOpen(open) {
-  menuChatOpen = open;
-  if (menuChatDock) menuChatDock.classList.toggle('closed', !open);
-  if (menuChatToggle) menuChatToggle.setAttribute('aria-expanded', String(open));
-  try { localStorage.setItem('gomoku:menuChatOpen', open ? '1' : '0'); } catch (e) { /* private mode */ }
-}
-
-try {
-  var savedChatOpen = localStorage.getItem('gomoku:menuChatOpen');
-  if (savedChatOpen !== null) menuChatOpen = savedChatOpen === '1';
-} catch (e) { /* private mode */ }
-if (menuChatToggle) menuChatToggle.onclick = function () { setMenuChatOpen(!menuChatOpen); };
-setMenuChatOpen(menuChatOpen);
-
-// The chat panel can be resized (the handle in its corner); remember the size.
-var menuChatPanel = document.getElementById('menu-chat-panel');
-try {
-  var savedChatSize = JSON.parse(localStorage.getItem('gomoku:menuChatSize') || 'null');
-  if (savedChatSize && savedChatSize.w && savedChatSize.h) {
-    menuChatPanel.style.width = savedChatSize.w + 'px';
-    menuChatPanel.style.height = savedChatSize.h + 'px';
-  }
-} catch (e) { /* private mode */ }
-
-if (window.ResizeObserver) {
-  var chatSizeTimer = null;
-  new ResizeObserver(function () {
-    clearTimeout(chatSizeTimer);
-    chatSizeTimer = setTimeout(function () {
-      var rect = menuChatPanel.getBoundingClientRect();
-      try {
-        localStorage.setItem('gomoku:menuChatSize', JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height) }));
-      } catch (e) { /* private mode */ }
-    }, 300);
-  }).observe(menuChatPanel);
-}
-
 // ---------- THE NORMAL PLAY BUTTONS ----------
 
 function showError(text) {
@@ -607,12 +555,10 @@ function renderFriends(data) {
   renderRequests(data);
   renderFriendList(data.friends);
   renderInviteToast(data.invites);
-  syncChatActionLabels();   // an "Add friend" button turns into "Invite" once accepted
 }
 
-// Replace the old "friends + lobbies + live" polling with ONE request.
-// It also brings the new menu-chat messages (?chatAfter=), so an idle page sends
-// one small request every 2.5 s instead of three requests every 2-4 s.
+// Replace the old "friends + lobbies + live" polling with ONE request, so an idle
+// page sends one small request every 2.5 s instead of three requests every 2-4 s.
 var menuLoading = false;
 var menuTimer = null;
 
@@ -620,11 +566,9 @@ function refreshMenu(manual) {
   if (menuLoading || document.hidden) return Promise.resolve();
   menuLoading = true;
   if (manual) refreshBtn.classList.add('spinning');
-  return api('GET', '/api/menu?chatAfter=' + menuChatAfter).then(function (data) {
+  return api('GET', '/api/menu').then(function (data) {
     renderFriends(data.friends);
     drawLists(data.lobbies, data.live);
-    appendChatMessages(data.chat && data.chat.messages);
-    if (data.chat && data.chat.lastId) menuChatAfter = data.chat.lastId;
   }).catch(function (e) {
     if (e.status !== 401) friendNote(e.message, true);
   }).then(function () {
@@ -634,148 +578,6 @@ function refreshMenu(manual) {
 }
 
 
-
-// ---------- PUBLIC MENU CHAT ----------
-
-function chatTime(ms) {
-  var d = new Date(ms);
-  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-}
-
-function chatNearBottom() {
-  return menuChatEl.scrollTop + menuChatEl.clientHeight >= menuChatEl.scrollHeight - 40;
-}
-
-// Who is "me" on this page (session.js fills both of these in).
-function chatMe() {
-  if (window.gomokuUser && window.gomokuUser.username) return window.gomokuUser.username;
-  var nameEl = document.getElementById('user-name');
-  return (nameEl && nameEl.textContent) || '';
-}
-
-function chatIsMe(name) {
-  var me = chatMe();
-  return Boolean(me && String(name).toLowerCase() === me.toLowerCase());
-}
-
-function chatIsFriend(name) {
-  var n = String(name || '').toLowerCase();
-  return friendData.friends.some(function (f) { return f.username.toLowerCase() === n; });
-}
-
-// A friend request to this player is already on its way.
-function chatHasRequest(name) {
-  var n = String(name || '').toLowerCase();
-  return (friendData.outgoing || []).some(function (r) { return r.username.toLowerCase() === n; });
-}
-
-function chatAddFriend(username, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Sending\u2026'; }
-  api('POST', '/api/friends/request', { username: username }).then(function (data) {
-    friendNote(data.accepted
-      ? 'You and ' + username + ' are friends now.'
-      : 'Friend request sent to ' + username + '.');
-    if (btn) btn.textContent = data.accepted ? 'Friends \u2713' : 'Requested \u2713';
-    refreshMenu();
-  }).catch(function (e) {
-    friendNote(e.message, true);
-    if (btn) { btn.disabled = false; btn.textContent = 'Add'; }
-  });
-}
-
-// The little hover button on a chat message: invite a friend, or ask a
-// stranger to become a friend first (the server only lets friends be invited).
-function chatMessageAction(username, btn) {
-  if (chatIsFriend(username)) inviteFriend(username);
-  else chatAddFriend(username, btn);
-}
-
-function syncChatActionLabels() {
-  var rows = menuChatEl.querySelectorAll('.chat-msg[data-username]');
-  Array.prototype.forEach.call(rows, function (row) {
-    var btn = row.querySelector('.chat-msg-action');
-    if (!btn) return;
-    var name = row.getAttribute('data-username');
-    var friend = chatIsFriend(name);
-    var pending = !friend && chatHasRequest(name);
-    btn.textContent = friend ? 'Invite' : pending ? 'Requested' : 'Add';
-    btn.disabled = pending;
-    btn.title = friend
-      ? 'Invite ' + name + ' to a room'
-      : pending
-        ? 'Friend request already sent to ' + name
-        : 'Send ' + name + ' a friend request';
-    btn.setAttribute('aria-label', btn.title);
-  });
-}
-
-function appendChatMessages(messages) {
-  if (!messages || !messages.length) return;
-  var stick = chatNearBottom() || menuChatFirst;
-  var empty = menuChatEl.querySelector('.chat-empty');
-  if (empty) empty.remove();
-  messages.forEach(function (msg) {
-    if (!msg || chatSeen[msg.id]) return;
-    chatSeen[msg.id] = true;
-    menuChatAfter = Math.max(menuChatAfter, msg.id);
-
-    var row = el('div', 'chat-msg');
-    if (window.GomokuAvatar) row.appendChild(GomokuAvatar.render(msg.username, msg.avatar, 'sm'));
-    var body = el('div', 'chat-msg-body');
-    var top = el('div', 'chat-msg-top');
-    var nameBtn = el('button', 'chat-msg-name chat-user', msg.username);
-    nameBtn.type = 'button';
-    nameBtn.title = 'View ' + msg.username + '\u2019s profile';
-    nameBtn.onclick = function () { if (window.GomokuProfileCard) GomokuProfileCard.open(msg.username); };
-    top.appendChild(nameBtn);
-    if (msg.elo !== undefined && msg.elo !== null) {
-      var eloTag = el('span', 'chat-msg-elo', 'Elo ' + msg.elo);
-      eloTag.title = msg.username + '\u2019s Elo rating';
-      top.appendChild(eloTag);
-    }
-    top.appendChild(el('span', 'chat-msg-time', chatTime(msg.at)));
-    body.appendChild(top);
-    body.appendChild(el('p', 'chat-msg-text', msg.text));
-    row.appendChild(body);
-
-    if (!chatIsMe(msg.username)) {
-      row.dataset.username = msg.username;
-      var action = el('button', 'chat-msg-action');
-      action.type = 'button';
-      action.onclick = function () { chatMessageAction(msg.username, action); };
-      row.appendChild(action);
-    }
-
-    menuChatEl.appendChild(row);
-
-    if (!chatIsMe(msg.username) && !menuChatFirst && window.GomokuSounds) GomokuSounds.play('chat');
-  });
-  var rows = menuChatEl.querySelectorAll('.chat-msg');
-  if (rows.length > 120) rows[0].remove();
-  syncChatActionLabels();
-  if (stick) menuChatEl.scrollTop = menuChatEl.scrollHeight;
-  menuChatFirst = false;
-}
-
-menuChatForm.onsubmit = function (event) {
-  event.preventDefault();
-  var text = menuChatInput.value.trim();
-  if (!text || menuChatSending) return;
-  menuChatSending = true;
-  menuChatSend.disabled = true;
-  menuChatNote.textContent = '';
-  api('POST', '/api/chat/menu', { text: text }).then(function (data) {
-    menuChatInput.value = '';
-    appendChatMessages([data.message]);
-    menuChatEl.scrollTop = menuChatEl.scrollHeight;
-  }).catch(function (e) {
-    menuChatNote.textContent = e.message;
-  }).then(function () {
-    menuChatSending = false;
-    menuChatSend.disabled = false;
-    menuChatInput.focus();
-  });
-};
 
 // ---------- FRIEND ACTIONS ----------
 

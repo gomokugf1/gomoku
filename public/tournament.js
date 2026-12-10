@@ -1,7 +1,7 @@
 // tournament.js: the Tournament tab of the matchmaking page.
 //
-// Two tabs ("Play" / "Tournament") switch the left column; the friend list and the
-// public chat on the right stay. The Tournament tab polls /api/tournaments while it
+// Two tabs ("Play" / "Tournament") switch the left column; the friend list on the
+// right stays. The Tournament tab polls /api/tournaments while it
 // is open and draws every tournament with its bracket.
 //
 // Host tools while a tournament is open: drag players to set the seeding order,
