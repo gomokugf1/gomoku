@@ -17,10 +17,10 @@
 <body>
 
   <div id="user-bar">
-    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" data-i18n-title="common.profilePic" disabled></button>
     <span><strong id="user-name"></strong></span>
     <button type="button" id="account-btn" data-i18n="common.account">Account</button>
-    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page" data-i18n="common.home">Home</a>
+    <a id="home-link" class="bar-link" href="index.html" title="Back to the front page" data-i18n="common.home" data-i18n-title="index.homeTitle">Home</a>
     <a id="admin-link" class="bar-link" href="admin.html" title="Bans, anti-cheat and reports" hidden>&#128737; Admin</a>
     <button id="logout" data-i18n="common.logout">Log out</button>
   </div>
@@ -31,7 +31,7 @@
 
     <!-- Tabs for the main sections. The cards inside each one can be dragged around. -->
     <div class="tabs-row">
-      <nav class="play-tabs" role="tablist" aria-label="Matchmaking sections">
+      <nav class="play-tabs" role="tablist" aria-label="Matchmaking sections" data-i18n-title="tab.ariaSections">
         <span class="play-tab-indicator" aria-hidden="true"></span>
         <button type="button" id="tab-play" class="play-tab on" role="tab" aria-selected="true" aria-controls="panel-play">&#127918; <span data-i18n="tab.play">Play</span></button>
         <button type="button" id="tab-news" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-news">&#128227; <span data-i18n="tab.news">News</span></button>
@@ -41,7 +41,7 @@
         <button type="button" id="tab-friends" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-friends">&#128101; <span data-i18n="tab.friends">Friends</span></button>
         <button type="button" id="tab-feedback" class="play-tab" role="tab" aria-selected="false" aria-controls="panel-feedback">&#128161; <span data-i18n="tab.feedback">Feedback</span></button>
       </nav>
-      <button type="button" id="reset-layout" class="layout-reset" title="Reset the card layout" aria-label="Reset the card layout">&#8634;</button>
+      <button type="button" id="reset-layout" class="layout-reset" title="Reset the card layout" aria-label="Reset the card layout" data-i18n-title="tab.reset">&#8634;</button>
     </div>
 
     <div id="panel-play" class="play-panel" role="tabpanel" aria-labelledby="tab-play" data-sortable="play">
@@ -50,7 +50,7 @@
     <section class="card ranked-card" id="ranked-card" aria-labelledby="ranked-title" data-card="competitive">
       <div class="ranked-head">
         <h2 id="ranked-title">&#127942; <span data-i18n="mm.ranked">Ranked</span></h2>
-        <span class="elo-badge" title="Your Elo rating"><small>Elo</small> <strong id="ranked-elo">1000</strong></span>
+        <span class="elo-badge" title="Your Elo rating" data-i18n-title="mm.eloTitle"><small data-i18n="mm.elo">Elo</small> <strong id="ranked-elo">1000</strong></span>
       </div>
       <p id="ranked-record" class="sub"></p>
 
@@ -64,11 +64,11 @@
       <div id="ranked-searching" class="ranked-searching" hidden>
         <div class="ranked-spinner" aria-hidden="true"></div>
         <div class="ranked-search-info">
-          <strong>Searching for an opponent&hellip;</strong>
+          <strong data-i18n="mm.searching">Searching for an opponent&hellip;</strong>
           <span id="ranked-timer" class="ranked-timer">0:00</span>
           <span id="ranked-range" class="sub"></span>
         </div>
-        <button type="button" id="ranked-cancel" class="ghost">Cancel</button>
+        <button type="button" id="ranked-cancel" class="ghost" data-i18n="common.cancel">Cancel</button>
       </div>
 
       <p id="ranked-note" class="note" role="alert"></p>
@@ -79,7 +79,7 @@
         <div class="logo"><span class="stone black"></span><span class="stone white"></span></div>
         <div class="play-hero-text">
           <h1 data-i18n="mm.casual">Casual</h1>
-          <p class="sub">Play against a stranger, a friend, or someone next to you.</p>
+          <p class="sub" data-i18n="mm.casualSub">Play against a stranger, a friend, or someone next to you.</p>
         </div>
       </div>
 
@@ -93,7 +93,7 @@
 
         <section class="play-block">
           <h2 data-i18n="mm.room">Create a room</h2>
-          <div class="vis" role="group" aria-label="Who can find the room">
+          <div class="vis" role="group" aria-label="Who can find the room" data-i18n-title="mm.visAria">
             <button type="button" id="vis-public" class="vis-btn on" aria-pressed="true">&#127760; <span data-i18n="action.public">Public</span></button>
             <button type="button" id="vis-private" class="vis-btn" aria-pressed="false">&#128274; <span data-i18n="action.private">Private</span></button>
           </div>
@@ -105,7 +105,7 @@
           <h2 data-i18n="mm.code">Join with a code</h2>
           <p class="sub" data-i18n="mm.codeSub">A friend gave you a room code.</p>
           <div class="join-row">
-            <input id="code" type="text" placeholder="Room code" maxlength="8" autocomplete="off" aria-label="Room code">
+            <input id="code" type="text" placeholder="Room code" maxlength="8" autocomplete="off" aria-label="Room code" data-i18n-placeholder="mm.codePlaceholder" data-i18n-title="mm.codeAria">
             <button type="button" id="join" data-i18n="action.joinRoom">Join room</button>
           </div>
         </section>
@@ -139,39 +139,39 @@
 
       <section class="card tournament-card">
         <div class="list-head">
-          <h2>&#127942; New tournament</h2>
-          <small class="sub">Knockout: 2, 4, 8, 16 or 32 players &mdash; no byes</small>
+          <h2 data-i18n="tournament.newTitle">&#127942; New tournament</h2>
+          <small class="sub" data-i18n="tournament.knockout">Knockout: 2, 4, 8, 16 or 32 players &mdash; no byes</small>
         </div>
         <form id="tournament-create-form" class="tournament-create" autocomplete="off">
           <input id="tournament-name" type="text" maxlength="30" placeholder="Tournament name"
-                 aria-label="Tournament name">
-          <select id="tournament-size" aria-label="Number of players">
-            <option value="2">2 players</option>
-            <option value="4">4 players</option>
-            <option value="8" selected>8 players</option>
-            <option value="16">16 players</option>
-            <option value="32">32 players</option>
+                 aria-label="Tournament name" data-i18n-placeholder="tournament.namePlaceholder" data-i18n-title="tournament.nameAria">
+          <select id="tournament-size" aria-label="Number of players" data-i18n-title="tournament.sizeAria">
+            <option value="2" data-i18n="tournament.2players">2 players</option>
+            <option value="4" data-i18n="tournament.4players">4 players</option>
+            <option value="8" selected data-i18n="tournament.8players">8 players</option>
+            <option value="16" data-i18n="tournament.16players">16 players</option>
+            <option value="32" data-i18n="tournament.32players">32 players</option>
           </select>
           <input id="tournament-code" type="text" maxlength="12" placeholder="Join code (empty = public)"
-                 aria-label="Join code">
-          <label class="tournament-check"><input id="tournament-spectate" type="checkbox" checked> Let others watch</label>
-          <button type="submit" class="primary">Create</button>
+                 aria-label="Join code" data-i18n-placeholder="tournament.codePlaceholder" data-i18n-title="tournament.codeAria">
+          <label class="tournament-check"><input id="tournament-spectate" type="checkbox" checked> <span data-i18n="tournament.letOthersWatch">Let others watch</span></label>
+          <button type="submit" class="primary" data-i18n="common.create">Create</button>
         </form>
         <p id="tournament-note" class="note" role="alert"></p>
       </section>
 
       <section class="card tournament-card">
         <div class="list-head">
-          <h2>Tournaments</h2>
-          <small class="sub">Join an open one, or wait for its host to start</small>
+          <h2 data-i18n="tournament.listTitle">Tournaments</h2>
+          <small class="sub" data-i18n="tournament.listSub">Join an open one, or wait for its host to start</small>
         </div>
         <form id="tournament-code-form" class="tournament-create" autocomplete="off">
           <input id="tournament-code-input" type="text" maxlength="12" placeholder="Join code"
-                 aria-label="Tournament join code">
-          <button type="submit">Join with code</button>
+                 aria-label="Tournament join code" data-i18n-placeholder="tournament.codeInputPlaceholder" data-i18n-title="tournament.codeInputAria">
+          <button type="submit" data-i18n="tournament.joinWithCode">Join with code</button>
         </form>
         <div id="tournament-list" class="tournament-list"></div>
-        <p id="tournament-empty" class="sub" hidden>No tournaments yet. Create the first one!</p>
+        <p id="tournament-empty" class="sub" hidden data-i18n="tournament.empty">No tournaments yet. Create the first one!</p>
       </section>
 
     </div><!-- /panel-tournament -->
@@ -181,13 +181,13 @@
       <aside class="card friends-card" aria-labelledby="friends-title" data-card="friends">
         <div class="friends-head">
           <h2 id="friends-title" data-i18n="mm.friends">Friends</h2>
-          <span id="friend-count" class="friend-count" title="Friends">0</span>
-          <button type="button" id="friends-refresh" class="icon-btn" aria-label="Refresh friend list" title="Refresh">&#8635;</button>
+          <span id="friend-count" class="friend-count" title="Friends" data-i18n-title="mm.friendCountTitle">0</span>
+          <button type="button" id="friends-refresh" class="icon-btn" aria-label="Refresh friend list" title="Refresh" data-i18n-title="mm.refreshTitle">&#8635;</button>
         </div>
 
         <form id="add-friend-form" class="add-friend" autocomplete="off">
           <input id="add-friend-input" type="text" placeholder="Add a friend by username" maxlength="20"
-                 data-i18n-placeholder="mm.addFriendPlaceholder" aria-label="Friend username">
+                 data-i18n-placeholder="mm.addFriendPlaceholder" aria-label="Friend username" data-i18n-title="mm.friendUsernameAria">
           <button type="submit" id="add-friend-btn" data-i18n="mm.add">Add</button>
         </form>
 
@@ -219,18 +219,18 @@
       <section class="card lb-inline" aria-labelledby="lb-title">
         <div class="list-head">
           <h2 id="lb-title">&#127942; <span data-i18n="mm.leaderboard">Leaderboard</span></h2>
-          <small class="sub">Ranked games only</small>
+          <small class="sub" data-i18n="mm.lbRankedOnly">Ranked games only</small>
         </div>
         <div id="lb-me" class="lb-me" hidden></div>
         <div class="lb-scroll">
-          <table class="lb-table" aria-label="Leaderboard" data-limit="50">
+          <table class="lb-table" aria-label="Leaderboard" data-limit="50" data-i18n-title="mm.lbAria">
             <thead>
-              <tr><th>#</th><th class="left">Player</th><th>Elo</th><th>W</th><th>L</th><th>D</th></tr>
+              <tr><th data-i18n="leaderboard.columns.rank">#</th><th class="left" data-i18n="mm.lbPlayer">Player</th><th data-i18n="leaderboard.columns.elo">Elo</th><th data-i18n="leaderboard.columns.w">W</th><th data-i18n="leaderboard.columns.l">L</th><th data-i18n="leaderboard.columns.d">D</th></tr>
             </thead>
             <tbody id="lb-body"></tbody>
           </table>
         </div>
-        <p id="lb-empty" class="sub" hidden>Nobody has played a ranked game yet. Be the first!</p>
+        <p id="lb-empty" class="sub" hidden data-i18n="mm.lbEmpty">Nobody has played a ranked game yet. Be the first!</p>
         <p id="lb-note" class="note" role="alert"></p>
         <p id="lb-total" class="sub"></p>
       </section>
@@ -240,16 +240,16 @@
     <div id="panel-news" class="play-panel" role="tabpanel" aria-labelledby="tab-news" hidden>
       <section class="card">
         <div class="list-head">
-          <h2>&#128227; What's new</h2>
-          <small class="sub">Changes and news</small>
+          <h2 data-i18n="news.title">&#128227; What's new</h2>
+          <small class="sub" data-i18n="news.sub">Changes and news</small>
         </div>
         <div id="news-list" class="news-list"></div>
-        <p id="news-empty" class="sub" hidden>Nothing published yet.</p>
+        <p id="news-empty" class="sub" hidden data-i18n="news.empty">Nothing published yet.</p>
 
         <form id="news-form" class="news-form" autocomplete="off" hidden>
-          <input id="news-title" type="text" maxlength="80" placeholder="Title" aria-label="Title">
-          <textarea id="news-text" maxlength="2000" rows="3" placeholder="What changed?" aria-label="What changed"></textarea>
-          <button type="submit" class="primary">Publish</button>
+          <input id="news-title" type="text" maxlength="80" placeholder="Title" aria-label="Title" data-i18n-placeholder="news.titlePlaceholder" data-i18n-title="news.titleAria">
+          <textarea id="news-text" maxlength="2000" rows="3" placeholder="What changed?" aria-label="What changed" data-i18n-placeholder="news.textPlaceholder" data-i18n-title="news.textAria"></textarea>
+          <button type="submit" class="primary" data-i18n="news.publish">Publish</button>
         </form>
         <p id="news-note" class="note" role="alert"></p>
       </section>
@@ -259,30 +259,30 @@
     <div id="panel-feedback" class="play-panel" role="tabpanel" aria-labelledby="tab-feedback" hidden>
       <section class="card">
         <div class="list-head">
-          <h2>&#128161; Feedback</h2>
-          <small class="sub">Tell us what to fix, add or remove</small>
+          <h2 data-i18n="feedback.title">&#128161; Feedback</h2>
+          <small class="sub" data-i18n="feedback.sub">Tell us what to fix, add or remove</small>
         </div>
         <form id="feedback-form" class="feedback-form" autocomplete="off">
-          <select id="feedback-kind" aria-label="Kind of feedback">
-            <option value="bug">Something is broken</option>
-            <option value="add">Please add&hellip;</option>
-            <option value="remove">Please remove&hellip;</option>
-            <option value="other">Other</option>
+          <select id="feedback-kind" aria-label="Kind of feedback" data-i18n-title="feedback.kindAria">
+            <option value="bug" data-i18n="feedback.bug">Something is broken</option>
+            <option value="add" data-i18n="feedback.add">Please add&hellip;</option>
+            <option value="remove" data-i18n="feedback.remove">Please remove&hellip;</option>
+            <option value="other" data-i18n="feedback.other">Other</option>
           </select>
           <textarea id="feedback-text" maxlength="500" rows="3" placeholder="What should change?"
-                    aria-label="Your feedback"></textarea>
-          <button type="submit" class="primary">Send feedback</button>
+                    aria-label="Your feedback" data-i18n-placeholder="feedback.placeholder" data-i18n-title="feedback.aria"></textarea>
+          <button type="submit" class="primary" data-i18n="feedback.send">Send feedback</button>
         </form>
         <p id="feedback-note" class="note" role="alert"></p>
       </section>
 
       <section class="card">
         <div class="list-head">
-          <h2>What people asked for</h2>
-          <small class="sub">Anonymous &mdash; names are never shown</small>
+          <h2 data-i18n="feedback.listTitle">What people asked for</h2>
+          <small class="sub" data-i18n="feedback.listSub">Anonymous &mdash; names are never shown</small>
         </div>
         <div id="feedback-list" class="feedback-list"></div>
-        <p id="feedback-empty" class="sub" hidden>Nothing yet. Be the first!</p>
+        <p id="feedback-empty" class="sub" hidden data-i18n="feedback.empty">Nothing yet. Be the first!</p>
       </section>
     </div>
 
@@ -293,23 +293,23 @@
     <span class="invite-toast-icon" aria-hidden="true">&#9993;&#65039;</span>
     <div class="invite-toast-body">
       <strong id="invite-from"></strong>
-      <span>invites you to a match</span>
+      <span data-i18n="invite.toastText">invites you to a match</span>
     </div>
-    <button type="button" id="invite-accept" class="primary small">Join</button>
-    <button type="button" id="invite-dismiss" class="ghost small">Not now</button>
+    <button type="button" id="invite-accept" class="primary small" data-i18n="invite.join">Join</button>
+    <button type="button" id="invite-dismiss" class="ghost small" data-i18n="invite.dismiss">Not now</button>
   </div>
 
   <!-- A ranked match was found: both players must accept within 10 seconds. -->
   <div id="accept-overlay" class="accept-overlay" hidden>
     <div class="accept-card" role="dialog" aria-modal="true" aria-labelledby="accept-title">
-      <h2 id="accept-title">&#9876;&#65039; Match found!</h2>
+      <h2 id="accept-title" data-i18n="invite.title">&#9876;&#65039; Match found!</h2>
       <p id="accept-opponent" class="accept-opponent"></p>
       <div class="accept-ring"><span id="accept-count">10</span></div>
       <div class="accept-bar"><div id="accept-bar-fill"></div></div>
       <p id="accept-state" class="sub"></p>
       <div class="accept-actions">
-        <button type="button" id="accept-btn" class="primary">Accept</button>
-        <button type="button" id="accept-decline" class="ghost">Decline</button>
+        <button type="button" id="accept-btn" class="primary" data-i18n="common.accept">Accept</button>
+        <button type="button" id="accept-decline" class="ghost" data-i18n="common.decline">Decline</button>
       </div>
     </div>
   </div>

@@ -82,6 +82,13 @@ function fillSizeSelect(select, current, tooSmall) {
   });
 }
 
+function tr(key, vars, fallback) {
+  if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+  var fb = fallback === undefined ? key : fallback;
+  if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+  return fb;
+}
+
 function tel(tag, className, text) {
   var node = document.createElement(tag);
   if (className) node.className = className;
@@ -119,10 +126,10 @@ function tAction(method, url, body) {
 
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { tNote('Code copied: ' + text); },
-      function () { tNote('The code is ' + text); });
+    navigator.clipboard.writeText(text).then(function () { tNote(tr('tournament.codeCopied', { code: text }, 'Code copied: {code}')); },
+      function () { tNote(tr('tournament.codeIs', { code: text }, 'The code is {code}')); });
   } else {
-    tNote('The code is ' + text);
+    tNote(tr('tournament.codeIs', { code: text }, 'The code is {code}'));
   }
 }
 
@@ -197,7 +204,7 @@ function moveSeed(t, fromName, toName) {
 
 function makeSeedable(chip, t, player) {
   chip.classList.add('seedable');
-  chip.title = 'Drag to change the seeding (or click one player, then another)';
+  chip.title = tr('tournament.dragToSeed', null, 'Drag to change the seeding (or click one player, then another)');
   chip.draggable = true;
   chip.addEventListener('dragstart', function (event) {
     draggedPlayer = player.username;
@@ -250,30 +257,30 @@ function showTournamentEditor(t, item) {
   name.type = 'text';
   name.maxLength = 30;
   name.value = t.name;
-  name.placeholder = 'Tournament name';
-  name.setAttribute('aria-label', 'Tournament name');
+  name.placeholder = tr('tournament.namePlaceholder', null, 'Tournament name');
+  name.setAttribute('aria-label', tr('tournament.nameAria', null, 'Tournament name'));
 
   var size = tel('select', '');
-  size.setAttribute('aria-label', 'Number of players');
+  size.setAttribute('aria-label', tr('tournament.sizeAria', null, 'Number of players'));
   fillSizeSelect(size, t.size, t.playerCount);
 
   var code = tel('input', '');
   code.type = 'text';
   code.maxLength = 12;
   code.value = t.code || '';
-  code.placeholder = 'Join code (empty = public)';
-  code.setAttribute('aria-label', 'Join code');
+  code.placeholder = tr('tournament.codePlaceholder', null, 'Join code (empty = public)');
+  code.setAttribute('aria-label', tr('tournament.codeAria', null, 'Join code'));
 
   var watch = tel('label', 'tournament-check');
   var watchBox = tel('input', '');
   watchBox.type = 'checkbox';
   watchBox.checked = t.spectate;
   watch.appendChild(watchBox);
-  watch.appendChild(tel('span', '', ' Let others watch'));
+  watch.appendChild(tel('span', '', ' ' + tr('tournament.letOthersWatch', null, 'Let others watch')));
 
-  var save = tel('button', 'primary small', 'Save');
+  var save = tel('button', 'primary small', tr('common.save', null, 'Save'));
   save.type = 'submit';
-  var cancel = tButton('Cancel', 'small ghost', function () { form.remove(); });
+  var cancel = tButton(tr('common.cancel', null, 'Cancel'), 'small ghost', function () { form.remove(); });
   form.appendChild(name);
   form.appendChild(size);
   form.appendChild(code);
@@ -289,7 +296,7 @@ function showTournamentEditor(t, item) {
       code: code.value.trim(),
       spectate: watchBox.checked,
     }).then(function () {
-      tNote('Tournament settings saved.');
+      tNote(tr('tournament.settingsSaved', null, 'Tournament settings saved.'));
       form.remove();
       tournamentSignature = '';
       loadTournaments();
@@ -302,7 +309,7 @@ function showTournamentEditor(t, item) {
 // ---------- DRAWING ----------
 
 function statusBadge(t) {
-  var text = t.status === 'open' ? 'Open' : t.status === 'running' ? 'Running' : 'Finished';
+  var text = t.status === 'open' ? tr('tournament.statusOpen', null, 'Open') : t.status === 'running' ? tr('tournament.statusRunning', null, 'Running') : tr('tournament.statusFinished', null, 'Finished');
   return tel('span', 'tourney-status ' + t.status, text);
 }
 
@@ -310,7 +317,7 @@ function bracketPlayer(name, avatar, elo, winner, mine, placeholder) {
   var tbd = !name;
   var row = tel('div', 'bracket-player' + (winner ? ' winner' : '') + (mine ? ' mine' : '') + (tbd ? ' tbd' : ''));
   if (!tbd) row.appendChild(tAvatar(name, avatar, 'sm'));
-  row.appendChild(tel('span', 'bracket-name', tbd ? (placeholder || 'Waiting for winner') : name));
+  row.appendChild(tel('span', 'bracket-name', tbd ? (placeholder || tr('tournament.waitingForWinner', null, 'Waiting for winner')) : name));
   if (!tbd && elo !== undefined && elo !== null) row.appendChild(tel('span', 'bracket-elo', String(elo)));
   if (winner && !tbd) row.appendChild(tel('span', 'bracket-check', '\u2713'));
   return row;
@@ -327,8 +334,8 @@ function decorateSeedRow(row, t, name) {
       .then(function () { tournamentSignature = ''; loadTournaments(); })
       .catch(function (e) { tNote(e.message, true); });
   });
-  kick.title = 'Remove ' + name;
-  kick.setAttribute('aria-label', 'Remove ' + name);
+  kick.title = tr('tournament.removeName', { name: name }, 'Remove {name}');
+  kick.setAttribute('aria-label', tr('tournament.removeName', { name: name }, 'Remove {name}'));
   row.appendChild(kick);
 }
 
@@ -347,11 +354,11 @@ function matchFooter(t, m) {
       }));
     }
     var readyCount = (m.readyA ? 1 : 0) + (m.readyB ? 1 : 0);
-    footer.appendChild(tel('span', 'bracket-ready', readyCount + '/2 ready'));
+    footer.appendChild(tel('span', 'bracket-ready', tr('tournament.readyCount', { a: readyCount }, '{a}/2 ready')));
     return footer;
   }
   if (m.a && m.b) {
-    return tel('span', 'bracket-state', 'Waiting for both players');
+    return tel('span', 'bracket-state', tr('tournament.waitingForBothPlayers', null, 'Waiting for both players'));
   }
   return null;
 }
@@ -363,25 +370,25 @@ function drawBracket(rounds, t, preview) {
     var head = tel('div', 'bracket-round-head');
     head.appendChild(tel('h4', 'bracket-round-name', round.name));
     if (!preview) {
-      if (round.active) head.appendChild(tel('span', 'bracket-round-tag', 'Next'));
-      else if (!round.started) head.appendChild(tel('span', 'bracket-round-tag waiting', 'Waiting'));
+      if (round.active) head.appendChild(tel('span', 'bracket-round-tag', tr('tournament.next', null, 'Next')));
+      else if (!round.started) head.appendChild(tel('span', 'bracket-round-tag waiting', tr('tournament.waiting', null, 'Waiting')));
     }
     column.appendChild(head);
     var body = tel('div', 'bracket-round-body');
     round.matches.forEach(function (m) {
       var box = tel('div', 'bracket-match' + (m.mine ? ' mine' : '') + (m.live ? ' live' : '') + (m.bye ? ' bye' : ''));
-      var placeholder = preview ? 'Open spot' : 'Waiting for winner';
+      var placeholder = preview ? tr('tournament.openSpot', null, 'Open spot') : tr('tournament.waitingForWinner', null, 'Waiting for winner');
       if (m.bye) {
         box.appendChild(bracketPlayer(m.a, m.aAvatar, m.aElo, true, m.mine, placeholder));
-        box.appendChild(tel('span', 'bracket-state', 'bye \u2014 goes straight to the next round'));
+        box.appendChild(tel('span', 'bracket-state', tr('tournament.bye', null, 'bye \u2014 goes straight to the next round')));
       } else {
         var rowA = bracketPlayer(m.a, m.aAvatar, m.aElo, Boolean(m.winner) && m.winner === m.a, m.mine, placeholder);
-        if (m.aBot) rowA.appendChild(tel('span', 'bot-tag', 'bot'));
+        if (m.aBot) rowA.appendChild(tel('span', 'bot-tag', tr('tournament.bot', null, 'bot')));
         if (preview) decorateSeedRow(rowA, t, m.a);
         box.appendChild(rowA);
 
         var rowB = bracketPlayer(m.b, m.bAvatar, m.bElo, Boolean(m.winner) && m.winner === m.b, m.mine, placeholder);
-        if (m.bBot) rowB.appendChild(tel('span', 'bot-tag', 'bot'));
+        if (m.bBot) rowB.appendChild(tel('span', 'bot-tag', tr('tournament.bot', null, 'bot')));
         if (preview) decorateSeedRow(rowB, t, m.b);
         box.appendChild(rowB);
 
@@ -458,22 +465,22 @@ function redrawBrackets() {
 window.addEventListener('resize', function () { requestAnimationFrame(redrawBrackets); });
 
 function deleteTournamentButton(t) {
-  var btn = tButton('Delete', 'small ghost danger', function () {
+  var btn = tButton(tr('tournament.delete', null, 'Delete'), 'small ghost danger', function () {
     if (btn.dataset.sure !== '1') {
       btn.dataset.sure = '1';
-      btn.textContent = 'Sure?';
+      btn.textContent = tr('tournament.sure', null, 'Sure?');
       setTimeout(function () {
         if (!btn.isConnected) return;
         btn.dataset.sure = '';
-        btn.textContent = 'Delete';
+        btn.textContent = tr('tournament.delete', null, 'Delete');
       }, 3000);
       return;
     }
     api('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/delete')
-      .then(function () { tNote('Tournament deleted.'); tournamentSignature = ''; loadTournaments(); })
+      .then(function () { tNote(tr('tournament.deleted', null, 'Tournament deleted.')); tournamentSignature = ''; loadTournaments(); })
       .catch(function (e) { tNote(e.message, true); });
   });
-  btn.title = 'Delete this tournament';
+  btn.title = tr('tournament.deleteTitle', null, 'Delete this tournament');
   return btn;
 }
 
@@ -483,47 +490,47 @@ function drawTournament(t) {
   var head = tel('div', 'tourney-head');
   head.appendChild(tel('strong', 'tourney-name', t.name));
   head.appendChild(statusBadge(t));
-  if (t.closed) head.appendChild(tel('span', 'tourney-status closed', 'Entry closed'));
-  if (t.demo) head.appendChild(tel('span', 'tourney-status demo', 'Demo'));
+  if (t.closed) head.appendChild(tel('span', 'tourney-status closed', tr('tournament.entryClosed', null, 'Entry closed')));
+  if (t.demo) head.appendChild(tel('span', 'tourney-status demo', tr('tournament.demo', null, 'Demo')));
   head.appendChild(tel('span', 'tourney-count', t.playerCount + '/' + t.size));
   item.appendChild(head);
 
   var meta = tel('div', 'tourney-meta');
-  meta.appendChild(tel('span', 'tourney-host', 'Host: ' + t.host));
-  meta.appendChild(tel('span', 'tourney-host', t.spectate ? '\uD83D\uDC41 Spectators allowed' : '\uD83D\uDEAB Spectators off'));
+  meta.appendChild(tel('span', 'tourney-host', tr('tournament.host', { name: t.host }, 'Host: {name}')));
+  meta.appendChild(tel('span', 'tourney-host', t.spectate ? tr('tournament.spectatorsAllowed', null, '👁 Spectators allowed') : tr('tournament.spectatorsOff', null, '🚫 Spectators off')));
   if (t.code) {
     var codeRow = tel('span', 'tourney-code');
-    codeRow.appendChild(tel('span', '', 'Code: '));
+    codeRow.appendChild(tel('span', '', tr('tournament.code', null, 'Code:')));
     codeRow.appendChild(tel('strong', '', t.code));
-    codeRow.appendChild(tButton('Copy', 'tiny ghost', function () { copyText(t.code); }));
+    codeRow.appendChild(tButton(tr('common.copy', null, 'Copy'), 'tiny ghost', function () { copyText(t.code); }));
     meta.appendChild(codeRow);
   }
   item.appendChild(meta);
 
   if (t.previewRounds.length) item.appendChild(drawBracket(t.previewRounds, t, true));
   if (t.you.host && t.status === 'open' && t.playerCount > 1) {
-    item.appendChild(tel('p', 'tourney-hint', 'Drag a name onto another one (or click one, then the other) to change who plays whom. The \u2715 removes a player.'));
+    item.appendChild(tel('p', 'tourney-hint', tr('tournament.seedingHint', null, 'Drag a name onto another one (or click one, then the other) to change who plays whom. The ✕ removes a player.')));
   }
-  if (t.champion) item.appendChild(tel('p', 'tourney-champion', '\uD83C\uDFC6 Winner: ' + t.champion));
+  if (t.champion) item.appendChild(tel('p', 'tourney-champion', tr('tournament.winner', { name: t.champion }, '🏆 Winner: {name}')));
   if (t.rounds.length) item.appendChild(drawBracket(t.rounds, t, false));
 
-  if (t.you.eliminated) item.appendChild(tel('p', 'tourney-you out', 'You are out of this tournament.'));
-  else if (t.you.champion) item.appendChild(tel('p', 'tourney-champion', '\uD83C\uDFC6 You won this tournament!'));
-  else if (t.you.matchId) item.appendChild(tel('p', 'tourney-you live', 'Your match is ready: ' + (t.you.opponent || '?') + ' is waiting!'));
-  else if (t.you.waiting) item.appendChild(tel('p', 'tourney-you', 'You are through! Waiting for the next round\u2026'));
-  else if (t.you.canReady) item.appendChild(tel('p', 'tourney-you', 'Press Ready when you are at your computer. The game starts when both are ready.'));
+  if (t.you.eliminated) item.appendChild(tel('p', 'tourney-you out', tr('tournament.youOut', null, 'You are out of this tournament.')));
+  else if (t.you.champion) item.appendChild(tel('p', 'tourney-champion', tr('tournament.youChampion', null, '🏆 You won this tournament!')));
+  else if (t.you.matchId) item.appendChild(tel('p', 'tourney-you live', tr('tournament.yourMatchReady', { name: (t.you.opponent || '?') }, 'Your match is ready: {name} is waiting!')));
+  else if (t.you.waiting) item.appendChild(tel('p', 'tourney-you', tr('tournament.youThrough', null, 'You are through! Waiting for the next round…')));
+  else if (t.you.canReady) item.appendChild(tel('p', 'tourney-you', tr('tournament.pressReady', null, 'Press Ready when you are at your computer. The game starts when both are ready.')));
   else if (t.status === 'running' && t.roundDone) {
     item.appendChild(tel('p', 'tourney-you', t.you.host
-      ? 'The round is over. Start the next one when everybody is back.'
-      : 'The round is over. Waiting for the host to start the next one\u2026'));
+      ? tr('tournament.roundOverHost', null, 'The round is over. Start the next one when everybody is back.')
+      : tr('tournament.roundOverWaiting', null, 'The round is over. Waiting for the host to start the next one\u2026')));
   } else if (t.you.in && t.status === 'open') {
-    item.appendChild(tel('p', 'tourney-you', 'You are in. The host starts it when the list is ready.'));
+    item.appendChild(tel('p', 'tourney-you', tr('tournament.youInHostStarts', null, 'You are in. The host starts it when the list is ready.')));
   } else if (t.you.host && t.status === 'open') {
     item.appendChild(tel('p', 'tourney-you', t.playerCount < 2
-      ? 'You organize this tournament. Share the code or the lobby, and players will join.'
+      ? tr('tournament.organizeShare', null, 'You organize this tournament. Share the code or the lobby, and players will join.')
       : (t.closed
-        ? 'Entry is closed with ' + t.playerCount + ' players. Start it when you are ready.'
-        : 'You organize this tournament. Drag players into place; start it when it is full, or close the entry.')));
+        ? tr('tournament.entryClosedWith', { n: t.playerCount }, 'Entry is closed with {n} players. Start it when you are ready.')
+        : tr('tournament.organizeDrag', null, 'You organize this tournament. Drag players into place; start it when it is full, or close the entry.'))));
   }
 
   item.appendChild(drawActions(t, item));
@@ -534,51 +541,51 @@ function drawActions(t, item) {
   var actions = tel('div', 'tourney-actions');
 
   if (t.you.matchId) {
-    actions.appendChild(tButton('\u25B6 Play match', 'primary small', function () {
+    actions.appendChild(tButton(tr('tournament.playMatch', null, '\u25B6 Play match'), 'primary small', function () {
       window.location.href = 'game.html?match=' + encodeURIComponent(t.you.matchId);
     }));
   } else if (t.you.canReady) {
-    actions.appendChild(tButton(t.you.ready ? 'Ready \u2713 (waiting)' : 'Ready to play', t.you.ready ? 'small' : 'primary small', function () {
+    actions.appendChild(tButton(t.you.ready ? tr('tournament.readyWaiting', null, 'Ready \u2713 (waiting)') : tr('tournament.readyToPlay', null, 'Ready to play'), t.you.ready ? 'small' : 'primary small', function () {
       api('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/ready').then(function (data) {
         if (data.matchId) {
           window.location.href = 'game.html?match=' + encodeURIComponent(data.matchId);
           return;
         }
-        tNote('You are ready. Waiting for your opponent\u2026');
+        tNote(tr('tournament.youReadyWaiting', null, 'You are ready. Waiting for your opponent\u2026'));
         loadTournaments();
       }).catch(function (e) { tNote(e.message, true); });
     }));
   }
 
   if (t.canStartNext) {
-    actions.appendChild(tButton('Start next round', 'primary small', function () {
+    actions.appendChild(tButton(tr('tournament.startNextRound', null, 'Start next round'), 'primary small', function () {
       tAction('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/next-round')
-        .then(function (data) { if (data) tNote('The next round has started.'); });
+        .then(function (data) { if (data) tNote(tr('tournament.nextRoundStarted', null, 'The next round has started.')); });
     }));
   }
 
   if (t.canStart) {
-    actions.appendChild(tButton('Start tournament', 'primary small', function () {
+    actions.appendChild(tButton(tr('tournament.startTournament', null, 'Start tournament'), 'primary small', function () {
       tAction('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/start');
     }));
   }
 
   if (t.you.host && t.status === 'open') {
-    actions.appendChild(tButton('Edit settings', 'small ghost', function () {
+    actions.appendChild(tButton(tr('tournament.editSettings', null, 'Edit settings'), 'small ghost', function () {
       showTournamentEditor(t, item);
     }));
   }
 
   if (t.you.host && t.status === 'open' && t.playerCount >= 2) {
-    actions.appendChild(tButton(t.closed ? 'Reopen entry' : 'Close entry', 'small ghost', function () {
+    actions.appendChild(tButton(t.closed ? tr('tournament.reopenEntry', null, 'Reopen entry') : tr('tournament.closeEntry', null, 'Close entry'), 'small ghost', function () {
       api('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/close', { closed: !t.closed })
-        .then(function () { tNote(t.closed ? 'Entry reopened.' : 'Entry closed.'); tournamentSignature = ''; loadTournaments(); })
+        .then(function () { tNote(t.closed ? tr('tournament.entryReopened', null, 'Entry reopened.') : tr('tournament.entryClosed', null, 'Entry closed.')); tournamentSignature = ''; loadTournaments(); })
         .catch(function (e) { tNote(e.message, true); });
     }));
   }
 
   if (t.you.host && t.status === 'open' && t.playerCount > 1) {
-    actions.appendChild(tButton('\uD83C\uDFB2 Randomize', 'small ghost', function () {
+    actions.appendChild(tButton(tr('tournament.randomize', null, '\uD83C\uDFB2 Randomize'), 'small ghost', function () {
       var order = t.players.map(function (p) { return p.username; });
       for (var i = order.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
@@ -591,7 +598,7 @@ function drawActions(t, item) {
   }
 
   if (t.you.host && t.status === 'open' && !t.closed && t.playerCount < t.size) {
-    actions.appendChild(tButton('Fill with bots', 'small ghost', function () {
+    actions.appendChild(tButton(tr('tournament.fillWithBots', null, 'Fill with bots'), 'small ghost', function () {
       tAction('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/bots');
     }));
   }
@@ -601,11 +608,11 @@ function drawActions(t, item) {
   }
 
   if (t.status === 'open' && t.you.in) {
-    actions.appendChild(tButton('Leave', 'small ghost', function () {
+    actions.appendChild(tButton(tr('tournament.leave', null, 'Leave'), 'small ghost', function () {
       tAction('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/leave');
     }));
   } else if (t.canJoin) {
-    actions.appendChild(tButton('Join', 'small', function () {
+    actions.appendChild(tButton(tr('tournament.join', null, 'Join'), 'small', function () {
       tAction('POST', '/api/tournaments/' + encodeURIComponent(t.id) + '/join');
     }));
   }
@@ -620,9 +627,9 @@ function drawMine() {
   if (!live) return;
 
   var card = tel('section', 'card tourney-mine-card');
-  card.appendChild(tel('h2', '', '\uD83C\uDFC6 Your tournament match'));
-  card.appendChild(tel('p', 'sub', live.name + ' \u00b7 against ' + (live.you.opponent || '?') + ' \u00b7 Round in progress'));
-  card.appendChild(tButton('\u25B6 Play now', 'primary', function () {
+  card.appendChild(tel('h2', '', tr('tournament.yourMatchTitle', null, 'Your tournament match')));
+  card.appendChild(tel('p', 'sub', tr('tournament.yourMatchSub', { name: live.name, opponent: (live.you.opponent || '?') }, '{name} · against {opponent} · Round in progress')));
+  card.appendChild(tButton(tr('tournament.playNow', null, '▶ Play now'), 'primary', function () {
     window.location.href = 'game.html?match=' + encodeURIComponent(live.you.matchId);
   }));
   tournamentMineEl.appendChild(card);

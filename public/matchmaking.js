@@ -4,6 +4,13 @@
 // lobby.html?match=<id> (ranked: straight into game.html?match=<id>), watching in
 // game.html?match=<id>&watch=1.
 
+function tr(key, vars, fallback) {
+  if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+  var fb = fallback === undefined ? key : fallback;
+  if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+  return fb;
+}
+
 var findBtn = document.getElementById('find');
 var createBtn = document.getElementById('create');
 var joinBtn = document.getElementById('join');
@@ -55,8 +62,8 @@ function setVisibility(v) {
   visPublic.setAttribute('aria-pressed', v === 'public' ? 'true' : 'false');
   visPrivate.setAttribute('aria-pressed', v === 'private' ? 'true' : 'false');
   visHint.textContent = v === 'public'
-    ? 'Public: shown in the lobby list, anybody can join and watch the game.'
-    : 'Private: hidden. Only people you give the room code to can join, and nobody can watch.';
+    ? tr('matchmaking.visPublic', null, 'Public: shown in the lobby list, anybody can join and watch the game.')
+    : tr('matchmaking.visPrivate', null, 'Private: hidden. Only people you give the room code to can join, and nobody can watch.');
 }
 visPublic.onclick = function () { setVisibility('public'); };
 visPrivate.onclick = function () { setVisibility('private'); };
@@ -64,7 +71,7 @@ setVisibility('public');
 
 function joinRoom() {
   var code = codeInput.value.trim();
-  if (!code) { showError('Enter a room code first.'); return; }
+  if (!code) { showError(tr('join.needCode', null, 'Enter a room code first.')); return; }
   run('POST', '/api/match/join', { code: code });
 }
 joinBtn.onclick = joinRoom;
@@ -135,7 +142,7 @@ function goToRankedGame(matchId) {
   rankedLeaving = true;
   clearInterval(rankedPollTimer);
   clearInterval(rankedClockTimer);
-  rankedNote('Opponent found! Starting\u2026');
+  rankedNote(tr('invite.opponentFound', null, 'Opponent found! Starting\u2026'));
   window.location.href = 'game.html?match=' + encodeURIComponent(matchId);
 }
 
@@ -177,10 +184,17 @@ function showRating(rating) {
   }
   shownElo = rating.elo;
   storeElo(rating.elo);
-  rankedRecordEl.textContent = rating.games
-    ? rating.wins + (rating.wins === 1 ? ' win' : ' wins') + ' \u00b7 ' + rating.losses + (rating.losses === 1 ? ' loss' : ' losses') +
-      (rating.draws ? ' \u00b7 ' + rating.draws + (rating.draws === 1 ? ' draw' : ' draws') : '')
-    : 'No ranked games yet. Everybody starts at 1000.';
+  if (rating.games) {
+    var parts = [rating.wins + (rating.wins === 1
+      ? tr('ranked.win1', null, 'win') : tr('ranked.winN', null, 'wins'))];
+    parts.push(rating.losses + (rating.losses === 1
+      ? tr('ranked.loss1', null, 'loss') : tr('ranked.lossN', null, 'losses')));
+    if (rating.draws) parts.push(rating.draws + (rating.draws === 1
+      ? tr('ranked.draw1', null, 'draw') : tr('ranked.drawN', null, 'draws')));
+    rankedRecordEl.textContent = parts.join(' \u00b7 ');
+  } else {
+    rankedRecordEl.textContent = tr('ranked.noGames', null, 'No ranked games yet. Everybody starts at 1000.');
+  }
 }
 
 // The panel is either "start" or "searching". While searching, the other ways to play are locked.
@@ -206,12 +220,12 @@ function setRankedSearching(on) {
 
 function rangeText(data) {
   var text = data.maxDiff === null
-    ? 'Taking the closest player available'
-    : 'Looking for players within \u00b1' + data.maxDiff + ' Elo of you';
+    ? tr('ranked.closestPlayer', null, 'Taking the closest player available')
+    : tr('ranked.withinElo', { n: data.maxDiff }, 'Looking for players within \u00b1{n} Elo of you');
   if (data.nextWidenInMs !== null && data.nextWidenInMs !== undefined) {
-    text += ' \u00b7 widens in ' + Math.ceil(data.nextWidenInMs / 1000) + ' s';
+    text += ' \u00b7 ' + tr('ranked.widensIn', { n: Math.ceil(data.nextWidenInMs / 1000) }, 'widens in {n} s');
   }
-  if (data.queueSize > 1) text += ' \u00b7 ' + data.queueSize + ' searching';
+  if (data.queueSize > 1) text += ' \u00b7 ' + data.queueSize + ' ' + tr('ranked.searching', null, 'searching');
   return text;
 }
 
@@ -248,7 +262,7 @@ function applyRanked(data) {
       rankedPollTimer = setInterval(pollRanked, 1000);
       if (window.GomokuSounds) GomokuSounds.play('searching');
     }
-    rankedNote(wasFound ? 'The other player did not accept. Searching again\u2026' : '');
+    rankedNote(wasFound ? tr('invite.otherDidNotAccept', null, 'The other player did not accept. Searching again\u2026') : '');
     return;
   }
 
@@ -257,8 +271,8 @@ function applyRanked(data) {
     clearInterval(rankedPollTimer);
     setRankedSearching(false);
     rankedNote(wasFound
-      ? 'Match canceled.'
-      : 'You were removed from the queue (connection lost). Start matchmaking again.', true);
+      ? tr('invite.matchCanceled', null, 'Match canceled.')
+      : tr('invite.removedQueue', null, 'You were removed from the queue (connection lost). Start matchmaking again.'), true);
   }
 }
 
@@ -281,17 +295,19 @@ function acceptCountdown() {
 
 function paintAccept(data) {
   acceptBtn.disabled = Boolean(data.accepted);
-  acceptBtn.textContent = data.accepted ? 'Accepted' : 'Accept';
+  acceptBtn.textContent = data.accepted ? tr('invite.accepted', null, 'Accepted') : tr('common.accept', null, 'Accept');
   acceptState.textContent = data.opponentAccepted
-    ? (data.accepted ? 'Your opponent is ready - starting\u2026' : 'Your opponent is ready - press Accept!')
-    : 'Both players have to accept.';
+    ? (data.accepted
+      ? tr('invite.opponentReadyStarting', null, 'Your opponent is ready - starting\u2026')
+      : tr('invite.opponentReadyPress', null, 'Your opponent is ready - press Accept!'))
+    : tr('invite.bothMustAccept', null, 'Both players have to accept.');
 }
 
 function showAccept(data) {
   rankedFoundId = data.proposalId;
   rankedFoundDeadline = performance.now() + data.acceptInMs;
   acceptOverlay.hidden = false;
-  acceptOpponent.textContent = 'Against ' + data.opponent.username + ' \u00b7 Elo ' + data.opponent.elo;
+  acceptOpponent.textContent = tr('invite.against', { name: data.opponent.username, elo: data.opponent.elo }, 'Against {name} \u00b7 Elo {elo}');
   paintAccept(data);
   clearInterval(acceptTick);
   acceptTick = setInterval(acceptCountdown, 100);
@@ -317,7 +333,7 @@ acceptDeclineBtn.onclick = function () {
     hideAccept();
     clearInterval(rankedPollTimer);
     setRankedSearching(false);
-    rankedNote('You declined the match.');
+    rankedNote(tr('invite.declined', null, 'You declined the match.'));
   }).catch(function (e) { rankedNote(e.message, true); });
 };
 
@@ -325,7 +341,7 @@ function pollRanked() {
   if (rankedPolling || rankedLeaving) return;
   rankedPolling = true;
   api('GET', '/api/ranked/status').then(applyRanked).catch(function (e) {
-    if (rankedSearching && e.status === 0) rankedNote(e.message + ' Trying again\u2026', true); // keep asking
+    if (rankedSearching && e.status === 0) rankedNote(e.message + ' ' + tr('game.errTryingAgain', null, 'Trying again\u2026'), true); // keep asking
   }).then(function () { rankedPolling = false; });
 }
 
@@ -344,7 +360,7 @@ rankedCancelBtn.onclick = function () {
     if (data.status === 'matched') { goToRankedGame(data.matchId); return; }  // found one a moment before the click
     clearInterval(rankedPollTimer);
     setRankedSearching(false);
-    rankedNote('Matchmaking cancelled.');
+    rankedNote(tr('invite.cancelled', null, 'Matchmaking cancelled.'));
   }).catch(function (e) {
     rankedNote(e.message, true);
     rankedCancelBtn.disabled = false;
@@ -430,27 +446,30 @@ function renderFriendList(friends) {
     var info = el('div', 'friend-info');
     var friendName = el('button', 'friend-name friend-link', friend.username);
     friendName.type = 'button';
-    friendName.title = 'View ' + friend.username + '\u2019s profile';
+    friendName.title = tr('friend.viewProfile', { name: friend.username }, 'View {name}\u2019s profile');
     friendName.onclick = function () {
       if (window.GomokuProfileCard) GomokuProfileCard.open(friend.username);
     };
     info.appendChild(friendName);
-    var sub = friend.room ? 'Waiting in a room' : (friend.online ? 'Online' : 'Offline');
+    var sub = friend.room
+      ? tr('friend.waitingInRoom', null, 'Waiting in a room')
+      : (friend.online ? tr('friend.online', null, 'Online') : tr('friend.offline', null, 'Offline'));
     info.appendChild(el('span', 'friend-sub' + (friend.online ? ' is-online' : ''), sub));
     row.appendChild(info);
 
     var actions = el('div', 'friend-actions');
     if (friend.room) {
-      actions.appendChild(button('Join', 'small primary', function () {
+      actions.appendChild(button(tr('friend.join', null, 'Join'), 'small primary', function () {
         joinFriendRoom(friend);
       }));
     }
-    actions.appendChild(button('Duel', 'small', function () {
+    actions.appendChild(button(tr('friend.duel', null, 'Duel'), 'small', function () {
       inviteFriend(friend.username);
     }));
     actions.appendChild(button('\u2715', 'small ghost remove-btn', function (event) {
       removeFriend(friend.username, event.currentTarget);
     }));
+    actions.lastChild.title = tr('friend.removeTitle', null, 'Remove');
     row.appendChild(actions);
     friendsListEl.appendChild(row);
   });
@@ -462,7 +481,7 @@ function renderRequests(data) {
   requestsEl.hidden = count === 0;
 
   if (count) {
-    requestsEl.appendChild(el('h3', 'friend-subhead', 'Requests'));
+    requestsEl.appendChild(el('h3', 'friend-subhead', tr('friend.requests', null, 'Requests')));
   }
 
   data.incoming.forEach(function (person) {
@@ -470,14 +489,14 @@ function renderRequests(data) {
     row.appendChild(personAvatar(person.username, person.avatar));
     var info = el('div', 'friend-info');
     info.appendChild(el('span', 'friend-name', person.username));
-    info.appendChild(el('span', 'friend-sub', 'wants to be friends'));
+    info.appendChild(el('span', 'friend-sub', tr('friend.wantsFriend', null, 'wants to be friends')));
     row.appendChild(info);
 
     var actions = el('div', 'friend-actions');
-    actions.appendChild(button('Accept', 'small primary', function () {
+    actions.appendChild(button(tr('common.accept', null, 'Accept'), 'small primary', function () {
       answerRequest('accept', person.username);
     }));
-    actions.appendChild(button('Decline', 'small ghost', function () {
+    actions.appendChild(button(tr('common.decline', null, 'Decline'), 'small ghost', function () {
       answerRequest('decline', person.username);
     }));
     row.appendChild(actions);
@@ -489,11 +508,11 @@ function renderRequests(data) {
     row.appendChild(personAvatar(person.username, person.avatar));
     var info = el('div', 'friend-info');
     info.appendChild(el('span', 'friend-name', person.username));
-    info.appendChild(el('span', 'friend-sub', 'request sent'));
+    info.appendChild(el('span', 'friend-sub', tr('friend.requestSent', null, 'request sent')));
     row.appendChild(info);
 
     var actions = el('div', 'friend-actions');
-    actions.appendChild(button('Cancel', 'small ghost', function () {
+    actions.appendChild(button(tr('common.cancel', null, 'Cancel'), 'small ghost', function () {
       answerRequest('decline', person.username);
     }));
     row.appendChild(actions);
@@ -557,8 +576,8 @@ function renderFriends(data) {
   renderInviteToast(data.invites);
 }
 
-// Replace the old "friends + lobbies + live" polling with ONE request, so an idle
-// page sends one small request every 2.5 s instead of three requests every 2-4 s.
+// ---------- POLLING ----------
+// ONE request brings the friend card, the open lobbies and the live games.
 var menuLoading = false;
 var menuTimer = null;
 
@@ -577,29 +596,29 @@ function refreshMenu(manual) {
   });
 }
 
-
+function loadFriends() { return refreshMenu(); }
 
 // ---------- FRIEND ACTIONS ----------
 
 function answerRequest(action, username) {
   api('POST', '/api/friends/' + action, { username: username }).then(function () {
-    if (action === 'accept') friendNote('You and ' + username + ' are friends now.');
-    else friendNote('Request with ' + username + ' removed.');
+    if (action === 'accept') friendNote(tr('invite.youAndFriend', { name: username }, 'You and {name} are friends now.'));
+    else friendNote(tr('friend.requestRemoved', { name: username }, 'Request with {name} removed.'));
     loadFriends();
   }).catch(function (e) { friendNote(e.message, true); });
 }
 
 function inviteFriend(username) {
-  friendNote('Starting a duel with ' + username + '\u2026');
+  friendNote(tr('invite.startingDuel', { name: username }, 'Starting a duel with {name}\u2026'));
   api('POST', '/api/friends/invite', { username: username }).then(function (data) {
-    friendNote('Duel invite sent to ' + username + '. Opening your room\u2026');
+    friendNote(tr('invite.duelInviteSent', { name: username }, 'Duel invite sent to {name}. Opening your room\u2026'));
     window.location.href = 'lobby.html?match=' + encodeURIComponent(data.matchId);
   }).catch(function (e) { friendNote(e.message, true); });
 }
 
 function joinFriendRoom(friend) {
   if (!friend.room) return;
-  friendNote('Joining ' + friend.username + '\u2026');
+  friendNote(tr('invite.joining', { name: friend.username }, 'Joining {name}\u2026'));
   api('POST', '/api/match/join', { code: friend.room.code }).then(function (data) {
     window.location.href = 'lobby.html?match=' + encodeURIComponent(data.matchId);
   }).catch(function (e) {
@@ -611,7 +630,7 @@ function joinFriendRoom(friend) {
 function removeFriend(username, btn) {
   if (btn.dataset.sure !== '1') {
     btn.dataset.sure = '1';
-    btn.textContent = 'Sure?';
+    btn.textContent = tr('common.sure', null, 'Sure?');
     setTimeout(function () {
       btn.dataset.sure = '';
       btn.textContent = '\u2715';
@@ -619,7 +638,7 @@ function removeFriend(username, btn) {
     return;
   }
   api('POST', '/api/friends/remove', { username: username }).then(function () {
-    friendNote(username + ' was removed from your friends.');
+    friendNote(tr('friend.removed', { name: username }, '{name} was removed from your friends.'));
     loadFriends();
   }).catch(function (e) { friendNote(e.message, true); });
 }
@@ -635,13 +654,13 @@ function hideInvite(inviteId) {
 addForm.onsubmit = function (event) {
   event.preventDefault();
   var username = addInput.value.trim();
-  if (!username) { friendNote('Enter a username first.', true); return; }
+  if (!username) { friendNote(tr('friend.enterUsername', null, 'Enter a username first.'), true); return; }
 
   addBtn.disabled = true;
   friendNote('');
   api('POST', '/api/friends/request', { username: username }).then(function (data) {
-    if (data.accepted) friendNote('You and ' + data.user.username + ' are friends now.');
-    else friendNote('Friend request sent to ' + data.user.username + '.');
+    if (data.accepted) friendNote(tr('invite.youAndFriend', { name: data.user.username }, 'You and {name} are friends now.'));
+    else friendNote(tr('invite.friendRequestSent', { name: data.user.username }, 'Friend request sent to {name}.'));
     addInput.value = '';
     loadFriends();
   }).catch(function (e) {
@@ -669,7 +688,7 @@ function emptyText(text) {
 
 function ago(ms) {
   var s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 10) return 'just now';
+  if (s < 10) return tr('feedback.justNow', null, 'just now');
   if (s < 60) return s + ' s ago';
   var m = Math.floor(s / 60);
   if (m < 60) return m + ' min ago';
@@ -684,7 +703,7 @@ function clock(ms) {
 
 function drawLobbies(list) {
   lobbyListEl.innerHTML = '';
-  if (!list.length) { lobbyListEl.appendChild(emptyText('No open lobbies right now. Create a public room to be the first.')); return; }
+  if (!list.length) { lobbyListEl.appendChild(emptyText(tr('lobbyList.empty', null, 'No open lobbies right now. Create a public room to be the first.'))); return; }
   var now = Date.now();
   list.forEach(function (l) {
     var row = document.createElement('div');
@@ -694,7 +713,7 @@ function drawLobbies(list) {
     if (window.GomokuAvatar) info.appendChild(GomokuAvatar.render(l.host, l.hostAvatar, 'sm'));
     var text = document.createElement('span');
     var name = document.createElement('strong');
-    name.textContent = l.host + (l.mine ? ' (you)' : '');
+    name.textContent = l.host + (l.mine ? ' ' + tr('lobby.meSuffix', null, '(you)') : '');
     var when = document.createElement('small');
     when.className = 'sub';
     when.textContent = ' · ' + ago(now - l.createdAt);
@@ -703,7 +722,7 @@ function drawLobbies(list) {
     info.appendChild(text);
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = l.mine ? 'Open' : 'Join';
+    btn.textContent = l.mine ? tr('common.open', null, 'Open') : tr('friend.join', null, 'Join');
     btn.onclick = function () {
       if (l.mine) { toLobby({ matchId: l.id }); return; }
       run('POST', '/api/match/join', { matchId: l.id });
@@ -716,7 +735,7 @@ function drawLobbies(list) {
 
 function drawLive(list) {
   liveListEl.innerHTML = '';
-  if (!list.length) { liveListEl.appendChild(emptyText('No public games are being played right now.')); return; }
+  if (!list.length) { liveListEl.appendChild(emptyText(tr('liveList.empty', null, 'No public games are being played right now.'))); return; }
   list.forEach(function (g) {
     var row = document.createElement('div');
     row.className = 'match-row';
@@ -726,18 +745,18 @@ function drawLive(list) {
     pair.className = 'live-pair';
     if (window.GomokuAvatar) pair.appendChild(GomokuAvatar.render(g.black || '?', g.blackAvatar, 'sm'));
     pair.appendChild(el('strong', '', '\u26AB ' + (g.black || '?')));
-    pair.appendChild(el('span', 'live-vs', ' vs '));
+    pair.appendChild(el('span', 'live-vs', ' ' + tr('leaderboard.vs', null, 'vs') + ' '));
     if (window.GomokuAvatar) pair.appendChild(GomokuAvatar.render(g.white || '?', g.whiteAvatar, 'sm'));
     pair.appendChild(el('strong', '', '\u26AA ' + (g.white || '?')));
     var meta = document.createElement('small');
     meta.className = 'sub';
-    meta.textContent = g.moves + ' moves · ' + clock(g.elapsedMs) +
+    meta.textContent = g.moves + ' ' + tr('matchmaking.moves', null, 'moves') + ' · ' + clock(g.elapsedMs) +
       (g.watching ? ' · \uD83D\uDC41 ' + g.watching : '');
     info.appendChild(pair);
     info.appendChild(meta);
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = '\uD83D\uDC41 Watch';
+    btn.textContent = '\uD83D\uDC41 ' + tr('liveList.watch', null, 'Watch');
     btn.onclick = function () {
       window.location.href = 'game.html?match=' + encodeURIComponent(g.id) + '&watch=1';
     };

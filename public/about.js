@@ -3,6 +3,13 @@
 (function () {
   'use strict';
 
+  function tr(key, vars, fallback) {
+    if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+    var fb = fallback === undefined ? key : fallback;
+    if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+    return fb;
+  }
+
   var container = document.getElementById('worker-grid');
   if (!container) return;
 
@@ -62,7 +69,7 @@
 
     var heading = document.createElement('h2');
     heading.className = 'worker-group-title';
-    heading.textContent = category;
+    heading.textContent = tr('about.category.' + category, null, category);
     group.appendChild(heading);
 
     if (cards.length) {
@@ -73,7 +80,7 @@
     } else {
       var empty = document.createElement('p');
       empty.className = 'worker-empty';
-      empty.textContent = 'No names yet.';
+      empty.textContent = tr('about.noNames', null, 'No names yet.');
       group.appendChild(empty);
     }
 

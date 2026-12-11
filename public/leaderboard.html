@@ -13,39 +13,39 @@
 <body>
 
   <div id="user-bar">
-    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" data-i18n-title="common.profilePic" disabled></button>
     <span><strong id="user-name"></strong></span>
-    <button id="logout">Log out</button>
+    <button id="logout" data-i18n="common.logout">Log out</button>
   </div>
 
   <main class="lb-wrap">
     <section class="card lb-card">
-      <h1>&#127942; Leaderboard</h1>
-      <p class="sub">Competitive (ranked) games only. Everybody starts at 1000 Elo.</p>
+      <h1>&#127942; <span data-i18n="leaderboard.title">Leaderboard</span></h1>
+      <p class="sub" data-i18n="leaderboard.sub">Competitive (ranked) games only. Everybody starts at 1000 Elo.</p>
 
       <div id="lb-me" class="lb-me" hidden></div>
 
       <div class="lb-scroll">
-        <table class="lb-table" aria-label="Leaderboard" data-limit="100">
+        <table class="lb-table" aria-label="Leaderboard" data-limit="100" data-i18n-title="leaderboard.tableAria">
           <thead>
-            <tr><th>#</th><th class="left">Player</th><th>Elo</th><th>W</th><th>L</th><th>D</th><th>Win %</th></tr>
+            <tr><th data-i18n="leaderboard.columns.rank">#</th><th class="left" data-i18n="leaderboard.player">Player</th><th data-i18n="leaderboard.columns.elo">Elo</th><th data-i18n="leaderboard.columns.w">W</th><th data-i18n="leaderboard.columns.l">L</th><th data-i18n="leaderboard.columns.d">D</th><th data-i18n="leaderboard.winPct">Win %</th></tr>
           </thead>
           <tbody id="lb-body"></tbody>
         </table>
       </div>
-      <p id="lb-empty" class="sub" hidden>Nobody has played a ranked game yet. Be the first!</p>
+      <p id="lb-empty" class="sub" hidden data-i18n="leaderboard.empty">Nobody has played a ranked game yet. Be the first!</p>
       <p id="lb-note" class="note" role="alert"></p>
       <p id="lb-total" class="sub"></p>
 
       <div class="row">
-        <a class="btn-link" href="matchmaking.html">&larr; Back to matchmaking</a>
+        <a class="btn-link" href="matchmaking.html" data-i18n="leaderboard.back">&larr; Back to matchmaking</a>
       </div>
     </section>
 
     <section class="card lb-card">
-      <h2>Latest ranked games</h2>
+      <h2 data-i18n="leaderboard.latest">Latest ranked games</h2>
       <div id="lb-recent" class="lb-recent"></div>
-      <p id="lb-recent-empty" class="sub" hidden>No games yet.</p>
+      <p id="lb-recent-empty" class="sub" hidden data-i18n="leaderboard.recentEmpty">No games yet.</p>
     </section>
   </main>
 

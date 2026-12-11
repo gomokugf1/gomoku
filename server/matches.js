@@ -38,6 +38,7 @@ const LIST_LIMIT = 50;
 const RANKED_FORFEIT_MS = 60 * 1000;                     // a ranked player who is gone this long (tab closed, no connection) loses
 const CASUAL_FORFEIT_MS = Number(process.env.CASUAL_FORFEIT_MS) || 30 * 1000; // the same for casual games (configurable for testing)
 const CLOCK_MS = 5 * 60 * 1000;                          // every player has 5 minutes per game; only the clock of the player to move runs
+const MOVE_TIME_MS = 5 * 60 * 1000;                      // ranked + tournament: each move must be played within 5 minutes
 const RANKED_WATCHABLE = false;                          // ranked games are private: not listed, nobody can watch
 const BOT_NAME = 'Computer';                             // the casual opponent (never ranked, never in tournaments)
 const BOT_DELAY_MS = 700;                                // the bot "thinks" a moment before it moves
@@ -87,6 +88,7 @@ function createMatch(username, visibility) {
     startedAt: null,                           // when the timer starts (after the coin flip)
     clock: { black: CLOCK_MS, white: CLOCK_MS }, // time left for each colour, as it was when the current turn began
     turnStartedAt: null,                       // when the current turn began (the running clock counts from here)
+    moveStartedAt: null,                       // ranked + tournament: when the current move's 5 minutes began
     endedAt: null,
     history: [],                               // every move of the current game: [row, col, 'b'|'w', thinking ms] (anti-cheat)
     away: {},                                  // username -> { events, ms, turns: [move numbers], since } (anti-cheat)
@@ -145,8 +147,25 @@ function checkClock(m) {
   if (timeLeft(m, m.turn) > 0) return;
   m.clock[m.turn] = 0;
   m.turnStartedAt = null;
+  m.moveStartedAt = null;
   finish(m, other(m.turn), 'time');
   touch(m);
+}
+
+// Ranked + tournament games: the player to move must play within MOVE_TIME_MS.
+function checkMoveClock(m) {
+  if (!(m.ranked || m.tournamentId)) return;
+  if (m.status !== 'playing' || !m.moveStartedAt || !m.turnStartedAt || Date.now() < m.turnStartedAt) return;
+  if (Date.now() - m.moveStartedAt < MOVE_TIME_MS) return;
+  m.moveStartedAt = null;
+  m.turnStartedAt = null;
+  finish(m, other(m.turn), 'move_time');
+  touch(m);
+}
+
+function moveTimerLeft(m) {
+  if (!(m.ranked || m.tournamentId) || m.status !== 'playing' || !m.moveStartedAt || !m.turnStartedAt || Date.now() < m.turnStartedAt) return 0;
+  return Math.max(0, MOVE_TIME_MS - (Date.now() - m.moveStartedAt));
 }
 
 // ---------- RANKED (Elo) ----------
@@ -339,6 +358,7 @@ function beginGame(m) {
   m.startedAt = Date.now() + (m.coin ? FLIP_MS : 0);
   m.clock = { black: CLOCK_MS, white: CLOCK_MS };
   m.turnStartedAt = m.startedAt;   // the starter's clock begins when the coin has landed
+  m.moveStartedAt = m.startedAt;   // the move timer starts with the first move
   m.endedAt = null;
   m.history = [];
   m.away = {};
@@ -390,6 +410,7 @@ function applyMove(m, color, row, col) {
   } else {
     m.turn = other(color);
     m.turnStartedAt = Date.now();  // now the other clock runs
+    m.moveStartedAt = Date.now();  // a fresh 5 minutes for the next move
   }
   touch(m);
   if (m.status === 'playing') maybeBotMove(m);
@@ -400,6 +421,7 @@ function finish(m, winner, reason, line) {
   m.status = 'finished';
   m.winner = winner;
   m.endReason = reason;
+  m.moveStartedAt = null;
   m.winningLine = line || null;
   m.endedAt = Date.now();
   if (winner && m.players[winner]) {
@@ -603,7 +625,7 @@ setInterval(() => {
 
 // Nobody has to ask for a clock to run out: this ends the game within a second.
 setInterval(() => {
-  for (const m of matches.values()) checkClock(m);
+  for (const m of matches.values()) { checkClock(m); checkMoveClock(m); }
 }, 500).unref();
 
 setInterval(() => {
@@ -703,19 +725,6 @@ function liveList() {
       elapsedMs: m.startedAt ? Math.max(0, now - m.startedAt) : 0,
       watching: countWatchers(m),
     }));
-}
-
-// Who may read and write the chat of this match? The players always may; watchers
-// may too when the match is public and has started. Ranked games are private, so
-// nobody else can read their chat.
-function chatAccess(id, username) {
-  const m = matches.get(id);
-  if (!m) return { ok: false, status: 404, error: 'That match no longer exists.' };
-  if (inMatch(m, username)) return { ok: true, match: m };
-  if (m.visibility === 'public' && (m.status === 'playing' || m.status === 'finished')) {
-    return { ok: true, match: m, spectator: true };
-  }
-  return { ok: false, status: 403, error: 'You are not in this match.' };
 }
 
 // ---------- ROUTES ----------
@@ -933,10 +942,9 @@ module.exports.dropWaiting = dropWaiting;
 // Used by server/tournaments.js.
 module.exports.createTournamentMatch = createTournamentMatch;
 module.exports.currentMatchFor = currentMatchFor;
-// Used by the combined menu request and the chat rooms.
+// Used by the combined menu request.
 module.exports.lobbiesFor = lobbiesFor;
 module.exports.liveList = liveList;
-module.exports.chatAccess = chatAccess;
 module.exports.runningCount = runningCount;
 module.exports.resetAll = resetAll;
 module.exports.setFinishHook = setFinishHook;

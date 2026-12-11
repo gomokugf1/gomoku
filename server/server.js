@@ -17,7 +17,6 @@ const matchesRouter = require('./matches');
 const rankedRouter = require('./ranked');
 const ratings = require('./ratings');
 const profiles = require('./profiles');
-const chatRouter = require('./chat');
 const menuRouter = require('./menu');
 const tournamentsRouter = require('./tournaments');
 const accountRouter = require('./account');
@@ -61,16 +60,33 @@ app.use((req, res, next) => {
   next();
 });
 
+// Logins are kept in PostgreSQL (table user_sessions) when DATABASE_URL is set, so a
+// restart, an update or a reboot no longer logs everybody out. Without a database
+// (local testing) they stay in memory and a restart logs you out.
+let sessionStore;
+if (process.env.DATABASE_URL) {
+  const PgSession = require('connect-pg-simple')(session);
+  sessionStore = new PgSession({
+    pool: require('./db').getPool(),
+    tableName: 'user_sessions',
+    createTableIfMissing: true,      // made the first time the server starts
+    pruneSessionInterval: 60 * 60,   // expired logins are removed once an hour
+    errorLog: (...args) => console.error('Session store:', ...args),
+  });
+}
+
 app.use(session({
   name: 'gomoku.sid',
   secret,
+  store: sessionStore,
   resave: false,
   saveUninitialized: false,
+  rolling: true,                     // every visit gives the login another 30 days
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: 'auto',               // secure when the request came in over https (needs trust proxy above)
-    maxAge: 12 * 60 * 60 * 1000,  // 12 hours
+    secure: 'auto',                  // secure when the request came in over https (needs trust proxy above)
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days since the last visit
   },
 }));
 
@@ -128,7 +144,6 @@ app.post('/api/profile/avatar', auth.requireAuth, (req, res) => {
   res.json({ user: { username, avatar: result.avatar } });
 });
 
-app.use(chatRouter.router);      // /api/match/:id/chat (match chat)
 app.use(menuRouter.router);      // /api/menu (friends + lobbies + live in one request)
 app.use(friendsRouter.router);   // /api/friends/...
 app.use(matchesRouter);          // /api/matchmaking/... /api/match/...

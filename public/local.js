@@ -4,6 +4,13 @@
 
 // ---------- THINGS THE GAME REMEMBERS ----------
 
+function tr(key, vars, fallback) {
+  if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+  var fb = fallback === undefined ? key : fallback;
+  if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+  return fb;
+}
+
 var SIZE = 19;
 var board = [];
 var turn = 'black';
@@ -32,13 +39,15 @@ function updateTurnDisplay(winner = null) {
   // Update the turn text if it exists.
   if (turnText) {
     if (winner) {
-      turnText.textContent =
-        (winner === 'black' ? 'Black' : 'White') + ' wins! 🎉';
+      turnText.textContent = winner === 'black'
+        ? tr('local.blackWins', null, 'Black wins! 🎉')
+        : tr('local.whiteWins', null, 'White wins! 🎉');
     } else if (gameOver) {
-      turnText.textContent = "It's a draw!";
+      turnText.textContent = tr('local.draw', null, "It's a draw!");
     } else {
-      turnText.textContent =
-        (turn === 'black' ? 'Black' : 'White') + "'s turn";
+      turnText.textContent = turn === 'black'
+        ? tr('local.turnBlack', null, "Black's turn")
+        : tr('local.turnWhite', null, "White's turn");
     }
   }
 }
@@ -154,11 +163,12 @@ function onCellClick(event) {
     gameOver = true;
 
     var winner = turn;
-    var winnerName = winner === 'black' ? 'Black' : 'White';
 
     // Update the main message.
     if (message) {
-      message.textContent = winnerName + ' wins! 🎉';
+      message.textContent = winner === 'black'
+        ? tr('local.blackWins', null, 'Black wins! 🎉')
+        : tr('local.whiteWins', null, 'White wins! 🎉');
     }
 
     // Update the turn bar.
@@ -185,7 +195,7 @@ function onCellClick(event) {
     gameOver = true;
 
     if (message) {
-      message.textContent = "It's a draw!";
+      message.textContent = tr('local.draw', null, "It's a draw!");
     }
 
     updateTurnDisplay();

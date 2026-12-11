@@ -10,25 +10,24 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="game.css">
-  <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="profile-card.css">
 </head>
 <body>
 
   <div id="user-bar">
-    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" data-i18n-title="common.profilePic" disabled></button>
     <span><strong id="user-name"></strong></span>
-    <button id="logout">Log out</button>
+    <button id="logout" data-i18n="common.logout">Log out</button>
   </div>
 
-  <h1>Five in a Row</h1>
+  <h1 data-i18n="game.title">Five in a Row</h1>
 
   <div id="players" class="players"></div>
 
   <!-- whose turn it is (stone + text) -->
   <div id="turn-bar">
     <div id="turn-stone" class="black"></div>
-    <span id="turn-text">Connecting…</span>
+    <span id="turn-text" data-i18n="game.turnConnecting">Connecting…</span>
   </div>
 
   <!-- the game stopwatch, counts up from 00:00 (the host can switch it off in the lobby) -->
@@ -47,10 +46,10 @@
   <div id="message" role="alert"></div>
 
   <div class="row center">
-    <button id="restart" class="primary">Restart</button>
-    <button id="leave" class="ghost">Leave</button>
-    <button id="rules-btn" type="button" class="ghost" data-rules>&#128214; Rules</button>
-    <button id="report-btn" type="button" class="ghost" hidden>&#128681; Report</button>
+    <button id="restart" class="primary" data-i18n="game.restart">Restart</button>
+    <button id="leave" class="ghost" data-i18n="game.leave">Leave</button>
+    <button id="rules-btn" type="button" class="ghost" data-rules>&#128214; <span data-i18n="game.rules">Rules</span></button>
+    <button id="report-btn" type="button" class="ghost" hidden>&#128681; <span data-i18n="game.report">Report</span></button>
   </div>
   <div id="restart-status" class="restart-status"></div>
 
@@ -58,11 +57,11 @@
   <div id="coin-overlay" hidden>
     <div class="coin-scene">
       <div id="coin">
-        <div class="coin-face front"><small>Host</small><span id="coin-host"></span></div>
-        <div class="coin-face back"><small>Guest</small><span id="coin-guest"></span></div>
+        <div class="coin-face front"><small data-i18n="game.coinFaceHost">Host</small><span id="coin-host"></span></div>
+        <div class="coin-face back"><small data-i18n="game.coinFaceGuest">Guest</small><span id="coin-guest"></span></div>
       </div>
     </div>
-    <p id="coin-text">Flipping the coin…</p>
+    <p id="coin-text" data-i18n="game.coin.flipping">Flipping the coin…</p>
   </div>
 
   <!-- Win / lose / draw celebration. game.js fills in the words and confetti. -->
@@ -70,37 +69,37 @@
     <div id="confetti" class="confetti" aria-hidden="true"></div>
     <div id="result-card" class="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div id="result-emblem" class="result-emblem" aria-hidden="true">&#127942;</div>
-      <h2 id="result-title">You win!</h2>
+      <h2 id="result-title" data-i18n="game.result.youWin">You win!</h2>
       <p id="result-sub"></p>
       <p id="result-stats" class="result-stats"></p>
       <!-- ranked games only: "Elo 1000 -> 1016 (+16)" -->
       <div id="result-elo" class="result-elo" hidden></div>
       <div class="result-actions">
-        <button type="button" id="result-again" class="primary">Play again</button>
-        <button type="button" id="result-close" class="ghost">View board</button>
-        <button type="button" id="result-leave" class="ghost">Main menu</button>
+        <button type="button" id="result-again" class="primary" data-i18n="game.result.again">Play again</button>
+        <button type="button" id="result-close" class="ghost" data-i18n="game.result.viewBoard">View board</button>
+        <button type="button" id="result-leave" class="ghost" data-i18n="game.result.mainMenu">Main menu</button>
       </div>
-      <button type="button" id="result-report" class="result-report" hidden>&#128681; Report this player</button>
+      <button type="button" id="result-report" class="result-report" hidden>&#128681; <span data-i18n="game.reportThis">Report this player</span></button>
     </div>
   </div>
 
   <!-- Report the opponent (cheating, rude behaviour). game.js sends it to the admins. -->
   <dialog id="report-dialog" class="report-dialog" aria-labelledby="report-title">
     <form id="report-form" method="dialog">
-      <h2 id="report-title">&#128681; Report <span id="report-name">player</span></h2>
-      <p class="sub">The admins look at every report, together with a replay of the game. Nothing happens to the player automatically.</p>
-      <label for="report-reason">What happened?</label>
+      <h2 id="report-title">&#128681; <span data-i18n="game.reportTitle">Report</span> <span id="report-name">player</span></h2>
+      <p class="sub" data-i18n="game.reportSub">The admins look at every report, together with a replay of the game. Nothing happens to the player automatically.</p>
+      <label for="report-reason" data-i18n="game.reportWhat">What happened?</label>
       <select id="report-reason">
-        <option value="engine">They used an engine / cheated</option>
-        <option value="abuse">They were rude or abusive</option>
-        <option value="other">Something else</option>
+        <option value="engine" data-i18n="game.reportEngine">They used an engine / cheated</option>
+        <option value="abuse" data-i18n="game.reportAbuse">They were rude or abusive</option>
+        <option value="other" data-i18n="game.reportOther">Something else</option>
       </select>
-      <label for="report-text">Details (optional)</label>
-      <textarea id="report-text" maxlength="500" rows="3" placeholder="What did you notice?"></textarea>
+      <label for="report-text" data-i18n="game.reportDetails">Details (optional)</label>
+      <textarea id="report-text" maxlength="500" rows="3" placeholder="What did you notice?" data-i18n-placeholder="game.reportPlaceholder"></textarea>
       <p id="report-note" class="note" role="alert"></p>
       <div class="row report-actions">
-        <button type="submit" id="report-send" class="primary">Send report</button>
-        <button type="button" id="report-cancel" class="ghost">Cancel</button>
+        <button type="submit" id="report-send" class="primary" data-i18n="game.reportSend">Send report</button>
+        <button type="button" id="report-cancel" class="ghost" data-i18n="game.reportCancel">Cancel</button>
       </div>
     </form>
   </dialog>
@@ -112,7 +111,6 @@
   <script src="session.js"></script>
   <script src="avatar-picker.js"></script>
   <script src="profile-card.js"></script>
-  <script src="chat-panel.js"></script>
   <script src="rules-dialog.js"></script>
   <script src="site-banner.js"></script>
   <script src="game.js"></script>

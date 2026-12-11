@@ -1,5 +1,9 @@
 /* guide.css: the user guide page (it reuses the shared card colours). */
 
+/* Two-language pages: show only the block matching the current language. */
+html[lang="en"] [data-lang="da"],
+html[lang="da"] [data-lang="en"] { display: none; }
+
 .guide {
   max-width: 820px;
   margin: 30px auto;

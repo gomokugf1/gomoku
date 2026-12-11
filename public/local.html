@@ -14,26 +14,26 @@
 
   <!-- Who is logged in, and the Log out button (filled in by session.js). -->
   <div id="user-bar">
-    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" disabled></button>
+    <button type="button" id="user-avatar" title="Change your profile picture" aria-label="Change your profile picture" data-i18n-title="common.profilePic" disabled></button>
     <span><strong id="user-name"></strong></span>
-    <button id="logout">Log out</button>
+    <button id="logout" data-i18n="common.logout">Log out</button>
   </div>
 
-  <h1>Five in a Row</h1>
+  <h1 data-i18n="local.title">Five in a Row</h1>
 
   <!-- This line tells us whose turn it is, or who won. -->
   <div id="turn-bar">
     <div id="turn-stone" class="black"></div>
-    <span id="turn-text">Black's turn</span>
+    <span id="turn-text" data-i18n="local.turnBlackInitial">Black's turn</span>
   </div>
   <!-- The game board goes here. game.js fills it with 361 little squares. -->
   <div id="board"></div>
 
   <!-- Press this to start over. -->
-  <button id="restart">Restart Game</button>
+  <button id="restart" data-i18n="local.restartGame">Restart Game</button>
 
   <!-- Leave the game back to the matchmaking menu. -->
-  <button id="back" class="ghost">Back to matchmaking</button>
+  <button id="back" class="ghost" data-i18n="local.back">Back to matchmaking</button>
 
   <!-- local.js is the "brain" of the game. It must come last. -->
   <script src="api.js"></script>

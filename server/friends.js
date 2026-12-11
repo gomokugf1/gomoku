@@ -256,7 +256,7 @@ async function targetUser(value, me) {
 }
 
 // Everything the menu and the friend card need. Also used by GET /api/menu,
-// so the browser can ask for friends + rooms + live games + chat in ONE request.
+// so the browser can ask for friends + rooms + live games in ONE request.
 function payload(me) {
   const k = remember(me);
   const lib = matchHelpers();

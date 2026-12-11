@@ -7,6 +7,13 @@
 (function () {
   'use strict';
 
+  function tr(key, vars, fallback) {
+    if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+    var fb = fallback === undefined ? key : fallback;
+    if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+    return fb;
+  }
+
   var listEl = document.getElementById('news-list');
   var emptyEl = document.getElementById('news-empty');
   var form = document.getElementById('news-form');
@@ -36,11 +43,11 @@
   function removeItem(id, button) {
     if (button.dataset.sure !== '1') {
       button.dataset.sure = '1';
-      button.textContent = 'Sure?';
+      button.textContent = tr('news.sure', null, 'Sure?');
       setTimeout(function () {
         if (!button.isConnected) return;
         button.dataset.sure = '';
-        button.textContent = 'Delete';
+        button.textContent = tr('news.delete', null, 'Delete');
       }, 3000);
       return;
     }
@@ -55,7 +62,7 @@
     head.appendChild(el('h3', 'news-title', item.title));
     head.appendChild(el('span', 'news-date', day(item.at)));
     if (canPublish) {
-      var del = el('button', 'tiny ghost danger', 'Delete');
+      var del = el('button', 'tiny ghost danger', tr('news.delete', null, 'Delete'));
       del.type = 'button';
       del.onclick = function () { removeItem(item.id, del); };
       head.appendChild(del);
@@ -85,13 +92,13 @@
     event.preventDefault();
     var title = titleEl.value.trim();
     var text = textEl.value.trim();
-    if (!title || !text) { note('A title and the text are needed.', true); return; }
+    if (!title || !text) { note(tr('news.needTitle', null, 'A title and the text are needed.'), true); return; }
     var submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     api('POST', '/api/changelog', { title: title, text: text }).then(function () {
       titleEl.value = '';
       textEl.value = '';
-      note('Published.');
+      note(tr('news.published', null, 'Published.'));
       load();
     }).catch(function (e) {
       note(e.message, true);

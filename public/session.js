@@ -12,7 +12,9 @@ function renderSessionAvatar(user) {
     btn.appendChild(GomokuAvatar.render(user.username, user.avatar));
     btn.classList.add('has-avatar');
   }
-  btn.title = 'Change your profile picture';
+  var titleText = (window.GomokuI18n && GomokuI18n.t('common.profilePic')) || 'Change your profile picture';
+  btn.title = titleText;
+  btn.setAttribute('aria-label', titleText);
 }
 
 window.sessionReady = api('GET', '/api/me').then(function (data) {

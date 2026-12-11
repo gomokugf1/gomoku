@@ -112,9 +112,9 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 ## 2. How it works
 
 * **One Express server** (`server/server.js`) serves the files in `public/` and answers the `/api/...` routes. No build step, no framework on the browser side.
-* **Login** is a signed session cookie (`express-session`, 12 hours). Passwords are never stored - only a salted scrypt hash (`server/auth.js`).
+* **Login** is a signed session cookie (`express-session`). It lasts 30 days from the last visit, and with `DATABASE_URL` the logins are kept in PostgreSQL (table `user_sessions`), so a restart does not log anybody out. Passwords are never stored - only a salted scrypt hash (`server/auth.js`).
 * **The server is the referee:** the board, the clock, room state and ranked pairing live in `server/matches.js`, `server/ranked.js` and `server/rules.js`. The page only draws what the server says.
-* **In memory:** running matches, tournaments, chat messages, invitations, the ranked queue and sessions. A restart ends them (tournaments and matches have to be re-made).
+* **In memory:** running matches, tournaments, invitations and the ranked queue (and logins, when there is no database). A restart ends them (tournaments and matches have to be re-made).
 * **Storage:** with `DATABASE_URL`, everything that must survive a restart is in PostgreSQL (accounts, ratings and the game log, friends, profile pictures, moderation, feedback). Without it, small JSON files in `data/` are used instead. Ratings backups stay JSON files in `data/backups/`.
 
 ### The pages
@@ -132,7 +132,7 @@ The server trusts the proxy header, so secure cookies work behind HTTPS.
 | `local.html` | Two players on one computer |
 
 On the matchmaking page the cards can be **dragged into another order** (it is saved
-in your browser), and usernames in the friend list (and in a match chat) open a
+in your browser), and usernames in the friend list open a
 **profile card** (Elo, rank, record, tournament results, recent games).
 
 ### The ways to play
@@ -280,7 +280,6 @@ Most limits are constants at the top of the file that owns them. Restart after a
 | Ranked forfeit time / watchable ranked games | `RANKED_FORFEIT_MS`, `RANKED_WATCHABLE` in `server/matches.js` |
 | Default lobby settings | `DEFAULTS` in `server/settings.js` |
 | Board size (19) | `SIZE` in `server/rules.js` (the pages draw whatever board the server sends) |
-| Chat length/rate/kept messages | `MAX_TEXT`, `RATE_MS`, `FLOOD_MAX`, `KEEP_PER_ROOM` in `server/chat.js` |
 | Friends limit / "online" window | `MAX_FRIENDS`, `ONLINE_MS` in `server/friends.js` |
 | Login brute-force limits | the `Limiter(...)` lines in `server/auth.js` |
 | Backups | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP` in `.env` |
@@ -351,7 +350,6 @@ All routes send and return JSON. Errors are a 4xx status with `{ "error": "text 
 | POST | `/api/match/:id/move` | `{ row, col }` |
 | POST | `/api/match/:id/settings` · `start` · `restart` · `leave` | host / player actions |
 | GET | `/api/watch/:id` | spectator view of a started public match |
-| GET | `/api/match/:id/chat` · POST | a match chat |
 | POST | `/api/ranked/queue` · GET `/status` · POST `/cancel` | competitive matchmaking |
 | GET | `/api/leaderboard` | `?limit=` → top players, your row, latest games |
 | GET | `/api/profile/:username` | the public profile card |
@@ -380,7 +378,6 @@ server/
   admin-cli.js    npm run ban / unban / bans / suspects (terminal, uses ADMIN_TOKEN)
   friends.js      friends, requests, online status, invitations
   profiles.js     optional profile pictures (a preset id per player)
-  chat.js         one chat per match (in memory)
   menu.js         one request for friends + lobbies + live games
   matches.js      quick match, rooms, lobby, running matches, clocks
   ranked.js       competitive matchmaking: queue, accept phase, Elo windows, pairing
@@ -395,11 +392,10 @@ server/
 public/
   index / login / matchmaking / lobby / game / leaderboard / local   .html .css .js
   tournament.js/.css        the Tournament tab, the bracket chart
-  profile-card.js/.css      the player card opened from a chat or friend name
+  profile-card.js/.css      the player card opened from a friend name
   account-dialog.js/.css    the Account popup (password, username, delete my account)
   admin.html/.js/.css       the Admin page: bans, anti-cheat list, reports, game replays
   drag-layout.js            reorder the cards (saved in the browser)
-  chat-panel.js             the in-game/lobby chat dock
   api.js                    the one fetch helper
   session.js                user name, logout, avatar button
   avatar.js / avatar-picker.js   profile pictures and the picker dialog
@@ -415,7 +411,7 @@ data/  (not in git - only used without DATABASE_URL, plus the backups)
 * **"SESSION_SECRET is not set"** - put one in `.env` (see above); otherwise everyone is logged out on restart.
 * **Port 3000 is already in use** - another server is running; stop it (`Ctrl+C`) or set another `PORT`.
 * **Other devices cannot connect** - check the firewall rule, that both devices are on the same network, and use the LAN IP (`ipconfig`), not `localhost`.
-* **Data disappeared after a restart** - accounts/friends/ratings persist, but matches, tournaments, chats and sessions are in memory by design.
+* **Data disappeared after a restart** - accounts/friends/ratings persist, but matches and tournaments are in memory by design (logins too when there is no database).
 * **Lost the admin token** - read it from `.env`; it has no other copy.
 
 ## 11. Git

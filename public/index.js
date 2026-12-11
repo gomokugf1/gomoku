@@ -5,6 +5,13 @@
 (function () {
   'use strict';
 
+  function tr(key, vars, fallback) {
+    if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+    var fb = fallback === undefined ? key : fallback;
+    if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+    return fb;
+  }
+
   var reduceMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -76,14 +83,14 @@
     return res.json();
   }).then(function (data) {
     var name = data.user.username;
-    ctaPlay.textContent = 'Continue as ' + name + ' \u2192';
+    ctaPlay.textContent = tr('index.continueAs', { name: name }, 'Continue as {name} \u2192');
     ctaPlay.href = 'matchmaking.html';
-    ctaStrip.textContent = 'Play as ' + name;
+    ctaStrip.textContent = tr('index.playAs', { name: name }, 'Play as {name}');
     ctaStrip.href = 'matchmaking.html';
     navLogin.textContent = name;
     navLogin.href = 'matchmaking.html';
     welcome.hidden = false;
-    welcome.textContent = 'Welcome back, ' + name + '. Your friends are waiting.';
+    welcome.textContent = tr('index.welcome', { name: name }, 'Welcome back, {name}. Your friends are waiting.');
   }).catch(function () {
     // Not logged in: the normal "Play online" -> login flow stays.
   });

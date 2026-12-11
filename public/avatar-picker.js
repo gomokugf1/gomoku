@@ -5,6 +5,13 @@
 (function () {
   'use strict';
 
+  function tr(key, vars, fallback) {
+    if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+    var fb = fallback === undefined ? key : fallback;
+    if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+    return fb;
+  }
+
   if (!window.GomokuAvatar) return;
 
   var dialog = null;
@@ -42,11 +49,11 @@
   function save(avatar) {
     if (saving) return;
     saving = true;
-    note.textContent = 'Saving\u2026';
+    note.textContent = tr('avatar.saving', null, 'Saving\u2026');
     note.className = 'note';
     api('POST', '/api/profile/avatar', { avatar: avatar }).then(function (data) {
       setUser(data.user);
-      note.textContent = data.user.avatar ? '\u2713 Picture saved.' : 'Your initial will be used.';
+      note.textContent = data.user.avatar ? tr('avatar.saved', null, '\u2713 Picture saved.') : tr('avatar.initialUsed', null, 'Your initial will be used.');
       note.className = 'note ok';
     }).catch(function (e) {
       note.textContent = e.message;
@@ -63,27 +70,27 @@
     dialog.setAttribute('aria-labelledby', 'avatar-title');
 
     var head = el('div', 'avatar-head');
-    var title = el('h2', '', 'Your profile picture');
+    var title = el('h2', '', tr('avatar.title', null, 'Your profile picture'));
     title.id = 'avatar-title';
     head.appendChild(title);
     var closeX = el('button', 'icon-btn', '\u2715');
     closeX.type = 'button';
-    closeX.setAttribute('aria-label', 'Close');
+    closeX.setAttribute('aria-label', tr('common.close', null, 'Close'));
     closeX.onclick = function () { close(); };
     head.appendChild(closeX);
     dialog.appendChild(head);
 
-    var intro = el('p', 'sub', 'Optional \u2014 pick a face for the lobby, the board and the chat. You never need one to play.');
+    var intro = el('p', 'sub', tr('avatar.intro', null, 'Optional — pick a face for the lobby and the board. You never need one to play.'));
     dialog.appendChild(intro);
 
     grid = el('div', 'avatar-grid');
     grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', 'Profile pictures');
+    grid.setAttribute('aria-label', tr('profile.avatar', null, 'Profile pictures'));
 
     GomokuAvatar.presets.forEach(function (preset) {
       var b = el('button', 'avatar-choice');
       b.type = 'button';
-      b.setAttribute('aria-label', 'Profile picture ' + preset.id.slice(1));
+      b.setAttribute('aria-label', tr('profile.avatar', null, 'Profile picture') + ' ' + preset.id.slice(1));
       b.setAttribute('aria-pressed', 'false');
       b.appendChild(GomokuAvatar.render('', preset.id, 'lg'));
       b.appendChild(el('span', 'avatar-check', '\u2713'));
@@ -98,11 +105,11 @@
     dialog.appendChild(note);
 
     var foot = el('div', 'avatar-foot');
-    clearBtn = el('button', 'ghost', 'Use my initial');
+    clearBtn = el('button', 'ghost', tr('avatar.letter', null, 'Use my initial'));
     clearBtn.type = 'button';
     clearBtn.onclick = function () { save(null); };
     foot.appendChild(clearBtn);
-    var done = el('button', 'primary', 'Done');
+    var done = el('button', 'primary', tr('common.done', null, 'Done'));
     done.type = 'button';
     done.onclick = function () { close(); };
     foot.appendChild(done);

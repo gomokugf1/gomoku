@@ -2,6 +2,13 @@
 // Used by leaderboard.html (full page) and as a card on matchmaking.html.
 // Names are put in with textContent, never innerHTML.
 
+function tr(key, vars, fallback) {
+  if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+  var fb = fallback === undefined ? key : fallback;
+  if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+  return fb;
+}
+
 var lbBody = document.getElementById('lb-body');
 var lbMe = document.getElementById('lb-me');
 var lbEmpty = document.getElementById('lb-empty');
@@ -48,20 +55,26 @@ function drawTable(data, myName) {
     lbBody.appendChild(tr);
   });
   lbEmpty.hidden = data.top.length > 0;
-  lbTotal.textContent = data.totalPlayers
-    ? data.totalPlayers + ' ranked player' + (data.totalPlayers === 1 ? '' : 's') + ', ' + data.totalGames + ' game' + (data.totalGames === 1 ? '' : 's') + ' played'
+  var players = data.totalPlayers
+    ? tr(data.totalPlayers === 1 ? 'leaderboard.totalPlayers1' : 'leaderboard.totalPlayersN', { n: data.totalPlayers }, '{n} ranked player' + (data.totalPlayers === 1 ? '' : 's'))
     : '';
+  var games = data.totalPlayers
+    ? tr(data.totalGames === 1 ? 'leaderboard.totalGames1' : 'leaderboard.totalGamesN', { n: data.totalGames }, '{n} game' + (data.totalGames === 1 ? '' : 's') + ' played')
+    : '';
+  lbTotal.textContent = players && games ? players + ', ' + games : (players || games);
 }
 
 function drawMe(data) {
   if (!data.me) {
     lbMe.hidden = false;
-    lbMe.textContent = 'You are not ranked yet. Play a competitive game to get on the board.';
+    lbMe.textContent = tr('leaderboard.me.notRanked', null, 'You are not ranked yet. Play a competitive game to get on the board.');
     return;
   }
   var inTop = data.top.some(function (r) { return r.username === data.me.username; });
   lbMe.hidden = inTop;                 // already visible (and highlighted) in the table
-  if (!inTop) lbMe.textContent = 'Your rank: #' + data.me.rank + ' with ' + data.me.elo + ' Elo (' + data.me.wins + 'W ' + data.me.losses + 'L ' + data.me.draws + 'D)';
+  if (!inTop) lbMe.textContent = tr('leaderboard.me.yourRank', {
+    rank: data.me.rank, elo: data.me.elo, wins: data.me.wins, losses: data.me.losses, draws: data.me.draws,
+  }, 'Your rank: #{rank} with {elo} Elo ({wins}W {losses}L {draws}D)');
 }
 
 function drawRecent(data) {
@@ -76,7 +89,7 @@ function drawRecent(data) {
     var w = cell('span', g.white, g.result === 'white' ? 'win' : '');
     if (window.GomokuAvatar) who.appendChild(GomokuAvatar.render(g.black, g.blackAvatar, 'sm'));
     who.appendChild(b);
-    who.appendChild(document.createTextNode(g.result === 'draw' ? ' drew with ' : ' vs '));
+    who.appendChild(document.createTextNode(g.result === 'draw' ? ' ' + tr('leaderboard.drewWith', null, 'drew with') + ' ' : ' ' + tr('leaderboard.vs', null, 'vs') + ' '));
     if (window.GomokuAvatar) who.appendChild(GomokuAvatar.render(g.white, g.whiteAvatar, 'sm'));
     who.appendChild(w);
     row.appendChild(who);

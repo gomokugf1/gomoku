@@ -10,6 +10,13 @@
 (function () {
   'use strict';
 
+  function tr(key, vars, fallback) {
+    if (window.GomokuI18n) { var text = GomokuI18n.t(key, vars); if (text) return text; }
+    var fb = fallback === undefined ? key : fallback;
+    if (vars) fb = String(fb).replace(/\{(\w+)\}/g, function (w, n) { return vars[n] !== undefined ? String(vars[n]) : w; });
+    return fb;
+  }
+
   var overlay = null;
 
   function el(tag, className, text) {
@@ -59,12 +66,12 @@
     wrap.appendChild(head);
 
     var form = el('form', 'account-form');
-    form.appendChild(el('h3', 'account-subtitle', 'Change password'));
-    var current = passwordField('Current password');
-    var next = passwordField('New password (at least 8 characters)');
+    form.appendChild(el('h3', 'account-subtitle', tr('account.changePassword', null, 'Change password')));
+    var current = passwordField(tr('account.currentPassword', null, 'Current password'));
+    var next = passwordField(tr('account.newPassword', null, 'New password (at least 8 characters)'));
     form.appendChild(current.field);
     form.appendChild(next.field);
-    var save = el('button', 'primary small', 'Save password');
+    var save = el('button', 'primary small', tr('account.savePassword', null, 'Save password'));
     save.type = 'submit';
     form.appendChild(save);
     var note = el('p', 'note', '');
@@ -77,7 +84,7 @@
         newPassword: next.input.value,
       }).then(function () {
         note.className = 'note ok';
-        note.textContent = 'Password changed.';
+        note.textContent = tr('account.passwordChanged', null, 'Password changed.');
         current.input.value = '';
         next.input.value = '';
       }).catch(function (e) {
@@ -88,16 +95,16 @@
     wrap.appendChild(form);
 
     var nameForm = el('form', 'account-form');
-    nameForm.appendChild(el('h3', 'account-subtitle', 'Change username'));
+    nameForm.appendChild(el('h3', 'account-subtitle', tr('account.changeUsername', null, 'Change username')));
     var nameField = el('label', 'account-field');
-    nameField.appendChild(el('span', '', 'New username'));
+    nameField.appendChild(el('span', '', tr('account.newUsername', null, 'New username')));
     var nameInput = el('input', '');
     nameInput.type = 'text';
     nameInput.maxLength = 20;
     nameInput.value = data.user.username;
     nameField.appendChild(nameInput);
     nameForm.appendChild(nameField);
-    var nameSave = el('button', 'primary small', 'Save username');
+    var nameSave = el('button', 'primary small', tr('account.saveUsername', null, 'Save username'));
     nameSave.type = 'submit';
     nameForm.appendChild(nameSave);
     var nameNote = el('p', 'note', '');
@@ -107,7 +114,7 @@
       nameSave.disabled = true;
       api('POST', '/api/account/username', { username: nameInput.value.trim() }).then(function (result) {
         nameNote.className = 'note ok';
-        nameNote.textContent = 'You are now ' + result.user.username + '.';
+        nameNote.textContent = tr('account.youAreNow', { name: result.user.username }, 'You are now {name}.');
       }).catch(function (e) {
         nameNote.className = 'note error';
         nameNote.textContent = e.message;
@@ -116,18 +123,18 @@
     wrap.appendChild(nameForm);
 
     var danger = el('div', 'account-danger');
-    danger.appendChild(el('h3', 'account-subtitle', 'Delete account'));
-    danger.appendChild(el('p', 'note', 'This cannot be undone. Your friends, picture and rating are removed too.'));
-    var pw = passwordField('Your password');
+    danger.appendChild(el('h3', 'account-subtitle', tr('account.delete', null, 'Delete account')));
+    danger.appendChild(el('p', 'note', tr('account.deleteNote', null, 'This cannot be undone. Your friends, picture and rating are removed too.')));
+    var pw = passwordField(tr('account.yourPassword', null, 'Your password'));
     danger.appendChild(pw.field);
-    var remove = button('Delete my account', 'small danger', function () {
+    var remove = button(tr('account.deleteMine', null, 'Delete my account'), 'small danger', function () {
       if (remove.dataset.sure !== '1') {
         remove.dataset.sure = '1';
-        remove.textContent = 'Click again to really delete';
+        remove.textContent = tr('account.deleteConfirm', null, 'Click again to really delete');
         setTimeout(function () {
           if (!remove.isConnected) return;
           remove.dataset.sure = '';
-          remove.textContent = 'Delete my account';
+          remove.textContent = tr('account.deleteMine', null, 'Delete my account');
         }, 3000);
         return;
       }
@@ -153,14 +160,14 @@
 
     var card = el('div', 'account-card');
     var head = el('div', 'account-title-row');
-    head.appendChild(el('h2', 'account-title', 'Account'));
+    head.appendChild(el('h2', 'account-title', tr('account.title', null, 'Account')));
     var closeBtn = button('\u2715', 'account-close', close);
-    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.setAttribute('aria-label', tr('account.close', null, 'Close'));
     head.appendChild(closeBtn);
     card.appendChild(head);
 
     var body = el('div', 'account-body');
-    body.appendChild(el('p', 'account-loading', 'Loading\u2026'));
+    body.appendChild(el('p', 'account-loading', tr('common.loading', null, 'Loading\u2026')));
     card.appendChild(body);
     overlay.appendChild(card);
     document.body.appendChild(overlay);

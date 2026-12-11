@@ -13,6 +13,8 @@
 //   friendships    one row per friendship pair (a < b)                     server/friends.js
 //   friend_requests pending friend requests                                server/friends.js
 //   moderation     mutes and bans                                         server/moderation.js
+//   anticheat_state checked games + reports (one JSON row)                server/anticheat.js
+//   user_sessions  logins (made by connect-pg-simple)                     server/server.js
 
 'use strict';
 

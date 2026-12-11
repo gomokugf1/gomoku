@@ -3,7 +3,7 @@
 // There are no audio files: every sound is a few short tones, so it works with the
 // page's Content-Security-Policy and adds nothing to download.
 //
-//   GomokuSounds.play('stoneBlack' | 'stoneWhite' | 'win' | 'lose' | 'draw' | 'chat');
+//   GomokuSounds.play('stoneBlack' | 'stoneWhite' | 'win' | 'lose' | 'draw');
 //   GomokuSounds.toggle();
 //
 // A floating speaker button (bottom left) turns everything on or off; the choice is
