@@ -27,10 +27,10 @@
         tr('rules.win2', null, 'Six or more in a row also win (there are no special restrictions for Black).'),
         tr('rules.win3', null, 'If a player leaves a running game, the other player wins.'),
       ] },
-      { title: tr('rules.timerTitle', null, 'Timer'), items: [
-        tr('rules.timer1', null, 'The timer counts up from 00:00 when the first move may be made (after the coin flip) and stops when the game ends.'),
-        tr('rules.timer2', null, 'It is only there to show how long the game takes. There is no time limit for a move.'),
-        tr('rules.timer3', null, 'The host can switch the timer off in the lobby.'),
+      { title: tr('rules.timerTitle', null, 'Time limit'), items: [
+        tr('rules.timer1', null, 'You have 5 minutes for every move. The time starts again after each move.'),
+        tr('rules.timer2', null, 'If you do not move within 5 minutes, you lose the game.'),
+        tr('rules.timer3', null, 'The countdown only appears in the last 30 seconds.'),
       ] },
       { title: tr('rules.settingsTitle', null, 'Settings and restart'), items: [
         tr('rules.settings1', null, 'Only the host can change the settings. The other player can see them but not change them.'),

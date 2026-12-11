@@ -9,10 +9,10 @@
 //   playing   the game runs (quick matches skip "ready" and start right away)
 //   finished  somebody won, it is a draw, a player left, or a player's clock ran out
 //
-// CLOCK: each player has CLOCK_MS (5 min) for the whole game. The clock of the player whose turn it is
-// runs, the other one is stopped. The server keeps the time (m.clock = ms left when the turn began,
-// m.turnStartedAt = when it began); the browser only counts down what the server tells it.
-// Whoever hits 0 loses (endReason 'time').
+// MOVE TIME: every move must be played within MOVE_TIME_MS (5 min). The time starts again
+// after every move (m.turnStartedAt = when the current turn began). A player who does not
+// move in time loses (endReason 'time'). The computer never runs out of time. The browser
+// only shows the countdown in the last 30 seconds.
 //
 // A room is 'public' (shown in the lobby list, can be watched) or 'private' (code only, no spectators).
 
@@ -37,8 +37,8 @@ const WATCH_TTL_MS = 5000;                               // a spectator counts a
 const LIST_LIMIT = 50;
 const RANKED_FORFEIT_MS = 60 * 1000;                     // a ranked player who is gone this long (tab closed, no connection) loses
 const CASUAL_FORFEIT_MS = Number(process.env.CASUAL_FORFEIT_MS) || 30 * 1000; // the same for casual games (configurable for testing)
-const CLOCK_MS = 5 * 60 * 1000;                          // every player has 5 minutes per game; only the clock of the player to move runs
-const MOVE_TIME_MS = 5 * 60 * 1000;                      // ranked + tournament: each move must be played within 5 minutes
+const CLOCK_MS = 5 * 60 * 1000;                          // (old whole-game clock, no longer used for anything)
+const MOVE_TIME_MS = 5 * 60 * 1000;                      // every move must be played within 5 minutes, or the game is lost
 const RANKED_WATCHABLE = false;                          // ranked games are private: not listed, nobody can watch
 const BOT_NAME = 'Computer';                             // the old single bot (kept for reports and older links)
 const BOT_DELAY_MS = 700;                                // the bot "thinks" a moment before it moves
@@ -124,11 +124,10 @@ function touch(m) { m.updated = Date.now(); }
 
 // ---------- CLOCK ----------
 
-// Milliseconds the colour has left right now (the clock of the player to move is running).
+// Milliseconds `color` has left for the current move (the full 5 minutes when it is not their turn).
 function timeLeft(m, color) {
-  let left = m.clock[color];
-  if (m.status === 'playing' && m.turn === color && m.turnStartedAt) left -= Math.max(0, Date.now() - m.turnStartedAt);
-  return Math.max(0, left);
+  if (m.status !== 'playing' || m.turn !== color || !m.turnStartedAt) return MOVE_TIME_MS;
+  return Math.max(0, MOVE_TIME_MS - Math.max(0, Date.now() - m.turnStartedAt));
 }
 
 // Books the time of the turn that is ending onto the player who had it. Safe to call twice.
@@ -141,31 +140,16 @@ function settleClock(m) {
   }
 }
 
-// Somebody's time is up: they lose. Called before every answer and once a second.
+// Somebody did not move in time: they lose. Called before every answer and twice a second.
 function checkClock(m) {
   if (m.status !== 'playing' || !m.turnStartedAt || Date.now() < m.turnStartedAt) return;
+  if (m.bot && botColor(m) === m.turn) return;          // the computer is thinking: it never times out
   if (timeLeft(m, m.turn) > 0) return;
   m.clock[m.turn] = 0;
   m.turnStartedAt = null;
   m.moveStartedAt = null;
   finish(m, other(m.turn), 'time');
   touch(m);
-}
-
-// Ranked + tournament games: the player to move must play within MOVE_TIME_MS.
-function checkMoveClock(m) {
-  if (!(m.ranked || m.tournamentId)) return;
-  if (m.status !== 'playing' || !m.moveStartedAt || !m.turnStartedAt || Date.now() < m.turnStartedAt) return;
-  if (Date.now() - m.moveStartedAt < MOVE_TIME_MS) return;
-  m.moveStartedAt = null;
-  m.turnStartedAt = null;
-  finish(m, other(m.turn), 'move_time');
-  touch(m);
-}
-
-function moveTimerLeft(m) {
-  if (!(m.ranked || m.tournamentId) || m.status !== 'playing' || !m.moveStartedAt || !m.turnStartedAt || Date.now() < m.turnStartedAt) return 0;
-  return Math.max(0, MOVE_TIME_MS - (Date.now() - m.moveStartedAt));
 }
 
 // ---------- RANKED (Elo) ----------
@@ -258,14 +242,14 @@ function view(m, username) {
     },
     nextRoundInMs: m.nextRoundAt ? Math.max(0, m.nextRoundAt - now) : 0,
     nextRoundAt: m.nextRoundAt,
-    clock: {
-      totalMs: CLOCK_MS,
+    clock: {                       // the time for the current move
+      totalMs: MOVE_TIME_MS,
       black: timeLeft(m, 'black'),
       white: timeLeft(m, 'white'),
       running: m.status === 'playing' && startsInMs === 0 ? m.turn : null, // whose clock is ticking right now
     },
     timer: {
-      enabled: m.settings.showTimer,
+      enabled: false,              // the count-up game timer is gone; only the move time is left
       elapsedMs,
       running: m.status === 'playing' && startsInMs === 0,
       startsInMs,
@@ -651,7 +635,7 @@ setInterval(() => {
 
 // Nobody has to ask for a clock to run out: this ends the game within a second.
 setInterval(() => {
-  for (const m of matches.values()) { checkClock(m); checkMoveClock(m); }
+  for (const m of matches.values()) checkClock(m);
 }, 500).unref();
 
 setInterval(() => {

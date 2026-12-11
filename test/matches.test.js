@@ -316,8 +316,8 @@ test('quick matches are public: watchable, but not in the lobby list', () => {
   assert.strictEqual(call('POST', '/api/match/' + id + '/settings', 'qa', { visibility: 'private' }).status, 400);
 });
 
-// ---------- chess clock: 5 minutes each, only the player to move is running ----------
-test('clock: 5 minutes each, runs for the player to move, stops for the other, time out loses', () => {
+// ---------- move time: 5 minutes per move, starts again after every move ----------
+test('clock: 5 minutes per move, resets after every move, not moving in time loses', () => {
   const realNow = Date.now;
   let offset = 0;
   Date.now = () => realNow() + offset;
@@ -328,27 +328,24 @@ test('clock: 5 minutes each, runs for the player to move, stops for the other, t
     assert.strictEqual(m.clock.totalMs, 300000);
     assert.strictEqual(m.clock.running, 'black');
     assert.ok(m.clock.black <= 300000 && m.clock.black > 299000);
-    assert.strictEqual(m.clock.white, 300000);
+    assert.strictEqual(m.timer.enabled, false, 'the count-up game timer is gone');
 
-    offset += 20000;                                   // black thinks for 20 s, then moves
+    offset += 280000;                                  // black thinks for 4:40, then moves: still in time
     assert.strictEqual(call('POST', '/api/match/' + id + '/move', 'clockA', { row: 9, col: 9 }).status, 200);
     m = state(id, 'clockB');
     assert.strictEqual(m.clock.running, 'white');
-    assert.ok(Math.abs(m.clock.black - 280000) < 1500, 'black paid for its 20 s: ' + m.clock.black);
-    assert.ok(m.clock.white > 299000, 'white has not started yet');
+    assert.ok(m.clock.white > 299000, 'white gets a fresh 5 minutes: ' + m.clock.white);
 
-    offset += 100000;                                  // black's clock must stand still while white thinks
-    m = state(id, 'clockA');
-    assert.ok(Math.abs(m.clock.black - 280000) < 1500, 'black stopped: ' + m.clock.black);
-    assert.ok(Math.abs(m.clock.white - 200000) < 1500, 'white runs: ' + m.clock.white);
+    offset += 200000;
     assert.strictEqual(call('POST', '/api/match/' + id + '/move', 'clockB', { row: 9, col: 10 }).status, 200);
+    m = state(id, 'clockA');
+    assert.ok(m.clock.black > 299000, 'black starts again from 5 minutes (not 20 s): ' + m.clock.black);
 
-    offset += 290000;                                  // black (280 s left) takes 290 s: out of time
+    offset += 301000;                                  // black does not move within 5 minutes
     m = state(id, 'clockB');
     assert.strictEqual(m.status, 'finished');
     assert.strictEqual(m.endReason, 'time');
     assert.strictEqual(m.winner, 'white');
-    assert.strictEqual(m.clock.black, 0);
     assert.strictEqual(m.clock.running, null);
     const late = call('POST', '/api/match/' + id + '/move', 'clockA', { row: 0, col: 0 });
     assert.strictEqual(late.status, 400);

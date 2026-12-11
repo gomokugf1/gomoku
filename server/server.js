@@ -176,7 +176,15 @@ app.get('/api/profile/:username', auth.requireAuth, (req, res) => {
 });
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// Pages, scripts and styles: the browser must ask every time whether there is a
+// newer version (it gets a tiny "304 not changed" when there is none), so an update
+// shows up at once instead of after hours. Pictures and sounds may be kept a week.
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+  setHeaders(res, file) {
+    if (/\.(html|js|css|json|webmanifest)$/i.test(file)) res.setHeader('Cache-Control', 'no-cache');
+    else res.setHeader('Cache-Control', 'public, max-age=604800');
+  },
+}));
 
 // Errors always come back as { error: "text" }
 app.use((err, req, res, next) => {

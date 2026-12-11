@@ -109,7 +109,7 @@ function summaryText(m) {
   var rounds = s.rounds === 1
     ? tr('lobby.oneGame', null, 'One game.')
     : tr('lobby.nRounds', { n: s.rounds }, '{n} rounds, with the next one starting automatically.');
-  var timerWord = s.showTimer ? tr('lobby.timerOn', null, 'The timer is on.') : tr('lobby.timerOff', null, 'The timer is off.');
+  var timerWord = tr('lobby.moveTime', null, 'Every move must be played within 5 minutes.');
   return seen + ' ' + who + ' ' + tr('lobby.starterPlays', { color: colorWord(s.starterColor) }, 'and the starter plays {color}.') + ' ' + timerWord + ' ' + rounds;
 }
 
@@ -131,7 +131,7 @@ function renderSettings(m) {
       { value: 'black', label: tr('lobby.black', null, '⚫ Black') },
       { value: 'white', label: tr('lobby.white', null, '⚪ White') },
     ], m.settings.starterColor, edit);
-    drawSegment(segTimer, 'showTimer', [
+    if (segTimer) drawSegment(segTimer, 'showTimer', [
       { value: true, label: tr('common.on', null, 'On') },
       { value: false, label: tr('common.off', null, 'Off') },
     ], m.settings.showTimer, edit);

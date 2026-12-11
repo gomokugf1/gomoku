@@ -273,14 +273,13 @@
 
       seat.appendChild(top);
       seat.appendChild(clock);
-      seat.appendChild(bar);
       playersEl.appendChild(seat);
       clockEls[color] = { seat: seat, clock: clock, fill: fill };
     });
     renderClocks();
   }
 
-  // ---------- CLOCKS (5 minutes each; the server keeps the time, we only count down) ----------
+  // ---------- MOVE TIME (5 minutes per move; the server keeps the time, we only count down) ----------
 
   function clockLeft(color) {
     var c = state.clock;
@@ -302,11 +301,13 @@
       var left = clockLeft(color);
       var active = state.status === 'playing' && state.clock.running === color;
       var level = left <= 0 ? ' out' : (left <= 10000 ? ' critical' : (left <= 30000 ? ' low' : ''));
-      var text = formatClock(left);
+      // only the player to move has a countdown, and it only shows in the last 30 seconds
+      var show = active && left <= 30000;
+      var text = show ? formatClock(left) : '';
       if (els.clock.textContent !== text) els.clock.textContent = text;
-      var cls = 'seat ' + color + (active ? ' active' : '') + level;
+      els.clock.hidden = !show;
+      var cls = 'seat ' + color + (active ? ' active' : '') + (show ? level : '');
       if (els.seat.className !== cls) els.seat.className = cls;
-      els.fill.style.width = Math.min(100, (left / state.clock.totalMs) * 100) + '%';
     });
   }
 

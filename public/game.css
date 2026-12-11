@@ -550,3 +550,7 @@ dialog.report-dialog::backdrop {
 .report-actions {
   justify-content: flex-end;
 }
+
+/* Move time: only the player to move gets a countdown, and only in the last 30 seconds. */
+.seat-clock[hidden] { display: none; }
+.seat-bar { display: none; }
