@@ -398,7 +398,14 @@ function sendError(res, error) {
 
 async function requestHandler(req, res) {
   try {
-    res.json(await requestCode((req.body || {}).email, req.ip));
+    const body = req.body || {};
+    // the browser also sends the wanted username, so a bad or taken bot name is
+    // reported BEFORE an email goes out (the real check is still in /api/register)
+    if (typeof body.username === 'string') {
+      const problem = require('./auth').validateUsername(body.username.trim());
+      if (problem) return res.status(400).json({ error: problem });
+    }
+    res.json(await requestCode(body.email, req.ip));
   } catch (error) {
     if (!error.status) console.error('Signup code request failed:', error);
     sendError(res, error);

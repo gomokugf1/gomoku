@@ -1078,3 +1078,78 @@ body.dragging-card * {
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- "Play the computer": the six opponents ---------- */
+.bot-card {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+
+.bot-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.bot-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  text-align: left;
+  color: #f0e2c8;
+  background: #3a2a1c;
+  border: 1px solid #5a3a1a;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.bot-pick:hover:not(:disabled),
+.bot-pick:focus-visible {
+  background: #45311f;
+  border-color: #f0b95b;
+  transform: translateY(-2px);
+}
+
+.bot-pick .pavatar {
+  flex: none;
+}
+
+.bot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.bot-text strong {
+  color: #ffd97a;
+  font-size: 16px;
+}
+
+.bot-elo {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  color: #bfa986;
+}
+
+.bot-text small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #cfc0a9;
+}
+
+.bot-stockhawk {
+  border-color: #f0b95b;
+  background: linear-gradient(150deg, #4a3320, #2a1c12);
+}
+
+@media (max-width: 520px) {
+  .bot-list { grid-template-columns: 1fr; }
+}

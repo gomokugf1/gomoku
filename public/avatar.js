@@ -41,6 +41,17 @@
   var BY_ID = {};
   AVATAR_PRESETS.forEach(function (p) { BY_ID[p.id] = p; });
 
+  // The computer opponents (not pickable by players; the server sends "bot:<id>").
+  var BOT_AVATARS = [
+    { id: 'bot:potato', emoji: '\uD83E\uDD54', c1: '#e7c9a1', c2: '#8b5a2b' },      // potato
+    { id: 'bot:goober', emoji: '\uD83E\uDD2A', c1: '#fde68a', c2: '#d97706' },      // zany face
+    { id: 'bot:menace', emoji: '\uD83D\uDE08', c1: '#c4b5fd', c2: '#6d28d9' },      // little devil
+    { id: 'bot:nemisis', emoji: '\u2694\uFE0F', c1: '#fca5a5', c2: '#991b1b' },     // crossed swords
+    { id: 'bot:omniscient', emoji: '\uD83D\uDC41\uFE0F', c1: '#a5f3fc', c2: '#0e7490' }, // eye
+    { id: 'bot:stockhawk', emoji: '\uD83E\uDD85', c1: '#fcd34d', c2: '#1f2937' },   // eagle
+  ];
+  BOT_AVATARS.forEach(function (p) { BY_ID[p.id] = p; });
+
   // Eight calm gradients for players without an avatar (same name = same colour).
   var FALLBACKS = [
     ['#e0a96d', '#8b5a2b'],
@@ -88,6 +99,7 @@
 
   window.GomokuAvatar = {
     presets: AVATAR_PRESETS,
+    bots: BOT_AVATARS,
     styleFor: styleFor,
     render: render,
   };

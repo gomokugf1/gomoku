@@ -244,7 +244,7 @@
         name.textContent = (player ? player.username : tr('game.nobodyYet', null, '(nobody yet)')) + (!spectating && m.myColor === color ? ' ' + tr('chat.you', null, '(you)') : '');
         if (!spectating && m.myColor === color) name.className += ' seat-me';
         var bits = [colorName(color)];
-        if (m.ranked && player && player.elo !== undefined) bits.push(tr('game.eloTag', { n: player.elo }, '{n} Elo'));
+        if ((m.ranked || (player && player.bot)) && player && player.elo !== undefined) bits.push(tr('game.eloTag', { n: player.elo }, '{n} Elo'));
         if (m.settings.starterColor === color) bits.push(tr('game.starts', null, 'starts'));
         meta.textContent = bits.join(' \u00b7 ');
       }

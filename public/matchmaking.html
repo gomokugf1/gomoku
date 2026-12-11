@@ -314,6 +314,18 @@
     </div>
   </div>
 
+  <!-- "Play the computer": pick one of the six opponents -->
+  <div id="bot-overlay" class="accept-overlay" hidden>
+    <div class="accept-card bot-card" role="dialog" aria-modal="true" aria-labelledby="bot-title">
+      <h2 id="bot-title" data-i18n="bots.title">Choose your opponent</h2>
+      <p class="sub" data-i18n="bots.sub">From friendly to unbeatable. Games against the computer never change your Elo.</p>
+      <div id="bot-list" class="bot-list"></div>
+      <div class="accept-actions">
+        <button type="button" id="bot-cancel" class="ghost" data-i18n="bots.cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script src="api.js"></script>
   <script src="i18n.js"></script>
   <script src="sounds.js"></script>

@@ -279,7 +279,7 @@ function resetCodeStep() {
 function requestCode(email) {
   setBusy(true);
   errorBox.textContent = '';
-  api('POST', '/api/register/request-code', { email: email })
+  api('POST', '/api/register/request-code', { email: email, username: usernameInput.value.trim() })
     .then(function (data) {
       showCodeStep(email, data);
       setBusy(false);

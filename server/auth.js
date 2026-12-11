@@ -28,6 +28,8 @@ function validateUsername(username) {
   if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
     return 'Username must be 3-20 characters: letters, numbers or _';
   }
+  // the names of the computer opponents are taken
+  if (require('./bot').isBotName(username)) return 'That name belongs to one of the computer opponents.';
   return null;
 }
 

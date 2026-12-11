@@ -24,9 +24,13 @@
     var card = document.createElement('article');
     card.className = 'worker-card';
 
-    var avatar = document.createElement('span');
+    // everybody has the same plain profile picture, unless they have their own photo
+    var avatar = document.createElement('img');
     avatar.className = 'worker-avatar';
-    avatar.textContent = name.charAt(0).toUpperCase();
+    avatar.src = typeof worker.photo === 'string' && worker.photo ? worker.photo : 'assets/default-pfp.svg';
+    avatar.alt = '';
+    avatar.width = 72;
+    avatar.height = 72;
     card.appendChild(avatar);
 
     var title = document.createElement('h2');
@@ -58,11 +62,12 @@
 
   CATEGORIES.concat(extras).forEach(function (category) {
     var list = Array.isArray(raw[category]) ? raw[category] : [];
-    var cards = list
-      .map(function (entry) {
-        return workerCard(typeof entry === 'string' ? { name: entry } : entry);
-      })
-      .filter(Boolean);
+    // alphabetical (Danish order, so Æ, Ø and Å come last)
+    var people = list
+      .map(function (entry) { return typeof entry === 'string' ? { name: entry } : entry; })
+      .filter(function (p) { return p && typeof p === 'object' && String(p.name || '').trim(); })
+      .sort(function (a, b) { return String(a.name).trim().localeCompare(String(b.name).trim(), 'da'); });
+    var cards = people.map(workerCard).filter(Boolean);
 
     var group = document.createElement('section');
     group.className = 'worker-group';

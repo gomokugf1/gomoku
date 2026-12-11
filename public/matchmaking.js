@@ -80,17 +80,69 @@ codeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') join
 localBtn.onclick = function () { window.location.href = 'local.html'; };
 
 // Play against the server's bot (casual only - it is never used for ranked games).
+// The button opens a picker with the six opponents (Potato ... Stockhawk).
 var playBotBtn = document.getElementById('play-bot');
-playBotBtn.onclick = function () {
+var botOverlay = document.getElementById('bot-overlay');
+var botList = document.getElementById('bot-list');
+var BOT_FALLBACK = [
+  { id: 'potato', name: 'Potato', elo: 200 },
+  { id: 'goober', name: 'Goober', elo: 500 },
+  { id: 'menace', name: 'Menace', elo: 1000 },
+  { id: 'nemisis', name: 'Nemisis', elo: 2000 },
+  { id: 'omniscient', name: 'Omniscient', elo: 4000 },
+  { id: 'stockhawk', name: 'Stockhawk', elo: null, first: true },
+];
+
+function startBot(level, button) {
   showError('');
-  playBotBtn.disabled = true;
-  api('POST', '/api/match/bot').then(function (data) {
+  var buttons = botList.querySelectorAll('button');
+  for (var i = 0; i < buttons.length; i++) buttons[i].disabled = true;
+  api('POST', '/api/match/bot', { level: level }).then(function (data) {
     window.location.href = 'game.html?match=' + encodeURIComponent(data.matchId);
   }).catch(function (e) {
+    closeBotPicker();
     showError(e.message);
-    playBotBtn.disabled = false;
+    for (var j = 0; j < buttons.length; j++) buttons[j].disabled = false;
   });
+}
+
+function renderBots(bots) {
+  botList.innerHTML = '';
+  bots.forEach(function (b) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bot-pick bot-' + b.id;
+    if (window.GomokuAvatar) btn.appendChild(GomokuAvatar.render(b.name, 'bot:' + b.id, 'lg'));
+    var text = document.createElement('span');
+    text.className = 'bot-text';
+    var name = document.createElement('strong');
+    name.textContent = b.name;
+    var elo = document.createElement('span');
+    elo.className = 'bot-elo';
+    elo.textContent = (b.elo === null || b.elo === undefined ? '\u221e' : b.elo) + ' Elo';
+    var blurb = document.createElement('small');
+    blurb.textContent = tr('bots.' + b.id, null, '');
+    text.appendChild(name);
+    text.appendChild(elo);
+    text.appendChild(blurb);
+    btn.appendChild(text);
+    btn.onclick = function () { startBot(b.id, btn); };
+    botList.appendChild(btn);
+  });
+}
+
+function closeBotPicker() { botOverlay.hidden = true; }
+
+playBotBtn.onclick = function () {
+  renderBots(BOT_FALLBACK);
+  botOverlay.hidden = false;
+  api('GET', '/api/bots').then(function (data) {
+    if (data && Array.isArray(data.bots) && data.bots.length) renderBots(data.bots);
+  }).catch(function () { /* the built-in list is fine */ });
 };
+document.getElementById('bot-cancel').onclick = closeBotPicker;
+botOverlay.addEventListener('click', function (e) { if (e.target === botOverlay) closeBotPicker(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !botOverlay.hidden) closeBotPicker(); });
 
 // ---------- COMPETITIVE (RANKED) ----------
 // One button. The server keeps the queue and pairs players by Elo; this page only asks "how is it going?"

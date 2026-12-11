@@ -1,104 +1,102 @@
 // server/bot.js
-// A small Gomoku opponent for casual games (never ranked, never tournaments).
+// The computer opponents: Potato, Goober, Menace, Nemisis, Omniscient and Stockhawk.
+// engine.js does the thinking; this file decides WHERE it runs:
+//   * the weak bots answer in a few milliseconds, so they run right here;
+//   * the strong bots search for up to a few seconds. That would freeze the whole
+//     server (every other player's game too), so they run in a worker thread
+//     (bot-worker.js) and the server keeps going while they think.
 //
-// It looks at every empty square near an existing stone and scores it twice:
-//   attack  - how good the square is for its own stones
-//   defense - how good it would be for the opponent
-// A square that wins is played at once; a square that stops the opponent's five
-// is worth a lot. Otherwise the best combined score wins, with a little
-// randomness so the same game is not always played the same way.
-//
-// It is a heuristic, not a perfect player: it sees fours and open threes, not
-// long combinations.
+//   bot.levels()                         -> the list the menu shows
+//   bot.level(id)                        -> one level, or null
+//   await bot.think(board, color, id)    -> { row, col } or null
+//   bot.chooseMove(board, color)         -> the old synchronous helper (Menace strength)
 
 'use strict';
 
-const rules = require('./rules');
+const path = require('path');
+const os = require('os');
+const engine = require('./engine');
 
-const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [1, -1]];
-
-const PATTERN = {
-  five: 1000000,
-  openFour: 100000,
-  four: 12000,        // a four with one open end: still a threat
-  openThree: 6000,
-  three: 600,
-  openTwo: 300,
-  two: 30,
-  one: 2,
-};
-
-function inside(r, c) {
-  return r >= 0 && r < rules.SIZE && c >= 0 && c < rules.SIZE;
+function level(id) {
+  const key = String(id || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(engine.LEVELS, key) ? { id: key, ...engine.LEVELS[key] } : null;
 }
 
-// How the line through (row,col) looks if `color` plays there.
-function line(board, row, col, dr, dc, color) {
-  let count = 1;
-  let open = 0;
-  for (const step of [1, -1]) {
-    let r = row + dr * step;
-    let c = col + dc * step;
-    while (inside(r, c) && board[r][c] === color) { count++; r += dr * step; c += dc * step; }
-    if (inside(r, c) && board[r][c] === '') open++;
-  }
-  return { count, open };
+// For the menu: the levels in order, weakest first.
+function levels() {
+  return engine.LEVEL_IDS.map((id) => {
+    const L = engine.LEVELS[id];
+    return { id, name: L.name, elo: L.elo, first: Boolean(L.first) };
+  });
 }
 
-function lineScore(info) {
-  const { count, open } = info;
-  if (count >= 5) return PATTERN.five;
-  if (!open) return 0;
-  if (count === 4) return open === 2 ? PATTERN.openFour : PATTERN.four;
-  if (count === 3) return open === 2 ? PATTERN.openThree : PATTERN.three;
-  if (count === 2) return open === 2 ? PATTERN.openTwo : PATTERN.two;
-  return PATTERN.one;
+// Every bot name in lower case (real accounts may not use them).
+const NAMES = new Set(engine.LEVEL_IDS.map((id) => engine.LEVELS[id].name.toLowerCase()).concat(['computer']));
+function isBotName(name) { return NAMES.has(String(name || '').toLowerCase()); }
+
+// ---------- THE WORKER POOL ----------
+
+let Worker = null;
+try { ({ Worker } = require('worker_threads')); } catch (e) { Worker = null; }
+
+const POOL_SIZE = Math.max(1, Math.min(2, (os.cpus() || []).length - 1));
+const pool = [];          // { worker, busy, job }
+const queue = [];         // jobs waiting for a free worker
+
+function spawn() {
+  const slot = { worker: null, busy: false, job: null };
+  const worker = new Worker(path.join(__dirname, 'bot-worker.js'));
+  worker.unref();
+  worker.on('message', (msg) => {
+    const job = slot.job;
+    slot.job = null;
+    slot.busy = false;
+    if (job) job.resolve(msg && msg.move ? msg.move : null);
+    next();
+  });
+  worker.on('error', (err) => {
+    console.error('[bot] worker error:', err && err.message);
+  });
+  worker.on('exit', () => {
+    const job = slot.job;
+    const i = pool.indexOf(slot);
+    if (i !== -1) pool.splice(i, 1);
+    // the worker died: finish its job here so the game does not hang
+    if (job) job.resolve(engine.chooseMove(job.board, job.color, 'menace'));
+    next();
+  });
+  slot.worker = worker;
+  pool.push(slot);
+  return slot;
 }
 
-// The value of playing at (row,col) for one colour.
-function pointScore(board, row, col, color) {
-  let total = 0;
-  for (const [dr, dc] of DIRECTIONS) total += lineScore(line(board, row, col, dr, dc, color));
-  return total;
+function next() {
+  if (!queue.length) return;
+  let slot = pool.find((s) => !s.busy);
+  if (!slot && pool.length < POOL_SIZE) slot = spawn();
+  if (!slot) return;
+  const job = queue.shift();
+  slot.busy = true;
+  slot.job = job;
+  slot.worker.postMessage({ board: job.board, color: job.color, level: job.level });
 }
 
-function nearStone(board, row, col) {
-  for (let dr = -2; dr <= 2; dr++) {
-    for (let dc = -2; dc <= 2; dc++) {
-      if (!dr && !dc) continue;
-      const r = row + dr;
-      const c = col + dc;
-      if (inside(r, c) && board[r][c] !== '') return true;
-    }
-  }
-  return false;
+function think(board, color, levelId) {
+  const L = level(levelId) || level('menace');
+  if (!L.depth || !Worker) return Promise.resolve(engine.chooseMove(board, color, L.id));
+  return new Promise((resolve) => {
+    queue.push({ board, color, level: L.id, resolve });
+    next();
+  });
 }
 
-// { row, col } for `color`, or null when there is no empty square left.
-function chooseMove(board, color, opponent) {
-  const center = Math.floor(rules.SIZE / 2);
-  let stones = 0;
-  const candidates = [];
-  for (let r = 0; r < rules.SIZE; r++) {
-    for (let c = 0; c < rules.SIZE; c++) {
-      if (board[r][c] !== '') stones++;
-      else if (nearStone(board, r, c)) candidates.push([r, c]);
-    }
-  }
-  if (!stones) return { row: center, col: center };
-  if (!candidates.length) return null;
-
-  let best = null;
-  for (const [r, c] of candidates) {
-    const attack = pointScore(board, r, c, color);
-    const defense = pointScore(board, r, c, opponent);
-    if (attack >= PATTERN.five) return { row: r, col: c };      // win right now
-    let score = attack * 1.15 + defense;
-    if (defense >= PATTERN.five) score += PATTERN.five;         // must block
-    score += Math.random() * 5;                                 // a little variety
-    if (!best || score > best.score) best = { row: r, col: c, score };
-  }
-  return { row: best.row, col: best.col };
+// The old synchronous helper (kept for the tests): Menace strength, never misses a five or a block.
+function chooseMove(board, color) {
+  return engine.chooseMove(board, color, 'menace');
 }
 
-module.exports = { chooseMove, pointScore, PATTERN };
+function shutdown() {
+  for (const slot of pool.splice(0)) slot.worker.terminate();
+}
+
+module.exports = { think, chooseMove, levels, level, isBotName, shutdown };

@@ -40,7 +40,7 @@ const CASUAL_FORFEIT_MS = Number(process.env.CASUAL_FORFEIT_MS) || 30 * 1000; //
 const CLOCK_MS = 5 * 60 * 1000;                          // every player has 5 minutes per game; only the clock of the player to move runs
 const MOVE_TIME_MS = 5 * 60 * 1000;                      // ranked + tournament: each move must be played within 5 minutes
 const RANKED_WATCHABLE = false;                          // ranked games are private: not listed, nobody can watch
-const BOT_NAME = 'Computer';                             // the casual opponent (never ranked, never in tournaments)
+const BOT_NAME = 'Computer';                             // the old single bot (kept for reports and older links)
 const BOT_DELAY_MS = 700;                                // the bot "thinks" a moment before it moves
 
 // ---------- HELPERS ----------
@@ -208,6 +208,12 @@ function view(m, username) {
     if (!name) return null;
     const entry = { username: name, avatar: profiles.getAvatar(name) };
     if (m.ranked) entry.elo = eloBefore(m, name);
+    if (m.bot && name === m.botName) {
+      const L = bot.level(m.botLevel);
+      entry.bot = m.botLevel;
+      entry.elo = L && L.elo !== null ? L.elo : '\u221e';
+      entry.avatar = 'bot:' + m.botLevel;
+    }
     return entry;
   };
   const now = Date.now();
@@ -227,6 +233,7 @@ function view(m, username) {
     visibility: m.visibility,
     ranked: Boolean(m.ranked),
     bot: Boolean(m.bot),
+    botLevel: m.bot ? m.botLevel : null,
     elo: m.ranked ? eloView(m) : null,
     watching: countWatchers(m),
     settings: { ...m.settings },
@@ -246,7 +253,7 @@ function view(m, username) {
     series: {
       rounds: m.settings.rounds,
       played: m.gameNo,
-      over: m.status === 'finished' && m.gameNo >= m.settings.rounds,
+      over: !m.bot && m.status === 'finished' && m.gameNo >= m.settings.rounds,
       wins: { ...m.seriesWins },
     },
     nextRoundInMs: m.nextRoundAt ? Math.max(0, m.nextRoundAt - now) : 0,
@@ -370,8 +377,9 @@ function beginGame(m) {
 // Only casual games get a bot: ranked games and tournaments never do.
 
 function botColor(m) {
-  if (m.players.black === BOT_NAME) return 'black';
-  if (m.players.white === BOT_NAME) return 'white';
+  const name = m.botName || BOT_NAME;
+  if (m.players.black === name) return 'black';
+  if (m.players.white === name) return 'white';
   return null;
 }
 
@@ -382,14 +390,28 @@ function maybeBotMove(m) {
   if (!color || m.turn !== color) return;
   clearTimeout(m.botTimer);
   const wait = Math.max(BOT_DELAY_MS, (m.startedAt || 0) - Date.now() + 350);
+  const gameNo = m.gameNo;
+  const stillOurTurn = () => matches.has(m.id) && m.status === 'playing' && m.turn === color && m.gameNo === gameNo;
   m.botTimer = setTimeout(() => {
     m.botTimer = null;
-    if (!matches.has(m.id) || m.status !== 'playing' || m.turn !== color) return;
-    const move = bot.chooseMove(m.board, color, other(color));
-    if (!move) return;                                   // board full: nothing to do
-    applyMove(m, color, move.row, move.col);
+    if (!stillOurTurn()) return;
+    const asked = Date.now();
+    const board = m.board.map((row) => row.slice());   // the worker gets its own copy
+    bot.think(board, color, m.botLevel).then((move) => {
+      if (!move || !stillOurTurn() || m.board[move.row][move.col] !== '') return;
+      // the weak bots answer at once: let them "think" a little, like a person would
+      const pause = Math.max(0, botPause(m.botLevel) - (Date.now() - asked));
+      setTimeout(() => { if (stillOurTurn()) applyMove(m, color, move.row, move.col); }, pause);
+    }).catch((e) => console.error('[bot] move failed:', e && e.message));
   }, wait);
   if (m.botTimer.unref) m.botTimer.unref();
+}
+
+// Extra thinking time for the quick bots (milliseconds), so a move is not instant.
+function botPause(levelId) {
+  const L = bot.level(levelId);
+  if (!L || L.depth) return 0;
+  return 300 + Math.floor(Math.random() * 900);
 }
 
 // One stone is placed: used by the move route and by the bot.
@@ -481,7 +503,7 @@ function reportTarget(id, username) {
   if (!color) return { error: 'Only the players of a game can report.', status: 403 };
   const target = m.players[other(color)];
   if (!target) return { error: 'There is nobody to report yet.', status: 400 };
-  if (m.bot || target === BOT_NAME) return { error: 'The computer cannot be reported.', status: 400 };
+  if (m.bot || target === BOT_NAME || bot.isBotName(target)) return { error: 'The computer cannot be reported.', status: 400 };
   return { target, ranked: Boolean(m.ranked), tournament: Boolean(m.tournamentId), matchId: m.id, gameNo: m.gameNo };
 }
 
@@ -552,15 +574,19 @@ function createTournamentMatch(playerA, playerB, tournamentId, spectate) {
   return m;
 }
 
-// A casual game against the computer. Private (nobody watches), quick (starts at
-// once), one round, and the player starts as Black.
-function createBotMatch(username) {
+// A casual game against one of the computer opponents (bot.js). Private (nobody
+// watches), quick (starts at once), and "Play again" works as often as you like.
+// The player starts as Black, except against Stockhawk: it always moves first.
+function createBotMatch(username, levelId) {
+  const L = bot.level(levelId) || bot.level('menace');
   dropWaiting(username);
   const m = createMatch(username, 'private');
   m.quick = true;
   m.bot = true;
-  m.guest = BOT_NAME;
-  m.settings = { ...settingsLib.DEFAULTS, starter: 'host', starterColor: 'black', showTimer: true, rounds: 1 };
+  m.botLevel = L.id;
+  m.botName = L.name;
+  m.guest = L.name;
+  m.settings = { ...settingsLib.DEFAULTS, starter: L.first ? 'guest' : 'host', starterColor: 'black', showTimer: true, rounds: 1 };
   beginGame(m);
   return m;
 }
@@ -754,9 +780,17 @@ router.post('/api/matchmaking/find', (req, res) => {
 });
 
 // Play the computer: a casual quick match against the server's bot.
+// Body: { level: 'potato' | 'goober' | 'menace' | 'nemisis' | 'omniscient' | 'stockhawk' }
 router.post('/api/match/bot', (req, res) => {
-  const m = createBotMatch(req.session.user.username);
-  res.json({ matchId: m.id });
+  const body = req.body || {};
+  if (body.level !== undefined && !bot.level(body.level)) return res.status(400).json({ error: 'That computer opponent does not exist.' });
+  const m = createBotMatch(req.session.user.username, body.level || 'menace');
+  res.json({ matchId: m.id, level: m.botLevel });
+});
+
+// The computer opponents for the menu: [{ id, name, elo, first }]
+router.get('/api/bots', (req, res) => {
+  res.json({ bots: bot.levels() });
 });
 
 // Create a room with a code you can tell a friend. You are the host.
@@ -884,10 +918,11 @@ router.post('/api/match/:id/restart', (req, res) => {
   if (m.left.has(m.players[other(req.color)])) {
     return res.status(400).json({ error: 'Your opponent has left the match.' });
   }
-  if (m.status === 'finished' && m.gameNo >= m.settings.rounds) {
+  if (!m.bot && m.status === 'finished' && m.gameNo >= m.settings.rounds) {
     return res.status(400).json({ error: 'All ' + m.settings.rounds + ' rounds have been played.' });
   }
   m.restart.add(user);
+  if (m.bot) m.restart.add(m.botName);           // the computer always wants a rematch
   if (m.restart.has(m.players.black) && m.restart.has(m.players.white)) beginGame(m);
   touch(m);
   res.json({ match: view(m, user) });
