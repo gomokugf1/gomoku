@@ -65,7 +65,7 @@ const LIMITS = {
   forcedRatio: 0.75,        // forced moves take >= 75 % of a normal move: no speed-up at all
   awayMinTurns: 3,          // left the tab in at least 3 of their turns ...
   awayMinShare: 0.2,        // ... and in at least 20 % of their moves
-  eloJumpPoints: 150,       // gained this much Elo ...
+  eloJumpPoints: 200,       // gained this much Elo ... (new players move 48 a game, so 150 came too easily)
   eloJumpWindowMs: DAY_MS,  // ... within 24 hours
   upsetGap: 150,            // an "upset" = a win against somebody rated this much higher
   upsetStreak: 3,           // this many upsets in a row

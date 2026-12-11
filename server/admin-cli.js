@@ -5,6 +5,7 @@
 //   npm run unban -- <username>
 //   npm run bans                 list the banned players
 //   npm run suspects             the anti-cheat list: most suspicious players first
+//   npm run reset-elo -- yes     everybody back to the start Elo (wins/losses too)
 //
 // It talks to the RUNNING game server on this machine (so the ban works at once and
 // the player is thrown out of their games), using ADMIN_TOKEN from .env.
@@ -24,6 +25,7 @@ function usage() {
     '  npm run unban -- <username>',
     '  npm run bans',
     '  npm run suspects',
+    '  npm run reset-elo -- yes',
   ].join('\n'));
   process.exit(1);
 }
@@ -63,6 +65,16 @@ async function main() {
     process.exit(1);
   }
 
+  if (command === 'reset-elo') {
+    if (name !== 'yes') {
+      console.log('This puts EVERY player back to the start Elo and clears their wins and losses.');
+      console.log('If you are sure, run:  npm run reset-elo -- yes');
+      process.exit(1);
+    }
+    const data = await call('POST', '/api/admin/ratings/reset');
+    console.log('Done: ' + data.players + ' players are back at ' + data.elo + ' Elo.');
+    return;
+  }
   if (command === 'ban') {
     if (!name) usage();
     const data = await call('POST', '/api/moderation/ban', { username: name, reason: rest.join(' ') });

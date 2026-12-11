@@ -42,15 +42,40 @@ test('elo: the points are zero-sum and a draw between equals changes nothing', (
   assert.deepStrictEqual(ratings.eloChange(1000, 1000, 0.5), { a: 1000, b: 1000 });
 });
 
-test('elo: a rating never drops below 0', () => {
-  assert.strictEqual(ratings.eloChange(10, 10, 0).a, 0);   // 10 - 16 would be -6
+test('elo: a rating never drops below 100', () => {
+  assert.strictEqual(ratings.eloChange(110, 110, 0).a, 100);   // 110 - 16 would be 94
 });
 
-test('ratings: new players start at 1000, record() saves wins, losses and draws', () => {
-  assert.deepStrictEqual(ratings.get('Nobody'), { elo: 1000, wins: 0, losses: 0, draws: 0, games: 0 });
+test('elo: a win always gives at least 1, a loss always costs at least 1', () => {
+  assert.strictEqual(ratings.eloDelta(2500, 300, 1, 16), 1);    // expected win: still +1
+  assert.strictEqual(ratings.eloDelta(300, 2500, 0, 48), -1);    // expected loss: still -1
+});
+
+test('elo: new players move fast, experienced players are steady', () => {
+  assert.strictEqual(ratings.kFactor(0, 300), 48);
+  assert.strictEqual(ratings.kFactor(9, 300), 48);
+  assert.strictEqual(ratings.kFactor(10, 300), 32);
+  assert.strictEqual(ratings.kFactor(30, 800), 24);
+  assert.strictEqual(ratings.kFactor(100, 2100), 16);
+});
+
+test('elo: the same two players again and again within a day count less', () => {
+  assert.strictEqual(ratings.repeatFactor(0), 1);
+  assert.strictEqual(ratings.repeatFactor(3), 0.5);
+  assert.strictEqual(ratings.repeatFactor(5), 0.25);
+  const deltas = [];
+  for (let i = 0; i < 7; i++) {
+    const out = ratings.record('farmA', 'farmB', 1);
+    deltas.push(out.farmA.after - out.farmA.before);
+  }
+  assert.ok(deltas[0] > deltas[4] && deltas[4] > deltas[6], 'gains shrink: ' + deltas.join(','));
+});
+
+test('ratings: new players start at 300, record() saves wins, losses and draws', () => {
+  assert.deepStrictEqual(ratings.get('Nobody'), { elo: 300, wins: 0, losses: 0, draws: 0, games: 0 });
   const out = ratings.record('Alice', 'Bob', 1);
-  assert.deepStrictEqual(out.Alice, { before: 1000, after: 1016 });
-  assert.deepStrictEqual(out.Bob, { before: 1000, after: 984 });
+  assert.deepStrictEqual(out.Alice, { before: 300, after: 324 });
+  assert.deepStrictEqual(out.Bob, { before: 300, after: 276 });
   ratings.record('alice', 'Bob', 0.5);  // names are not case sensitive
   const a = ratings.get('ALICE');
   assert.strictEqual(a.wins, 1);
@@ -58,6 +83,7 @@ test('ratings: new players start at 1000, record() saves wins, losses and draws'
   assert.strictEqual(ratings.get('Bob').losses, 1);
   const file = JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'ratings.json'), 'utf8'));
   assert.ok(file.players.alice && file.players.bob);
+  assert.strictEqual(file.season, ratings.RATING_SEASON);
 });
 
 test('ratings: profile() gives the public card data (rank, record, latest games)', () => {
@@ -74,7 +100,7 @@ test('ratings: profile() gives the public card data (rank, record, latest games)
   assert.ok(Number.isFinite(p.recent[1].delta));
 
   const nobody = ratings.profile('Nobody');
-  assert.strictEqual(nobody.elo, 1000);
+  assert.strictEqual(nobody.elo, 300);
   assert.strictEqual(nobody.rank, null);
   assert.deepStrictEqual(nobody.recent, []);
 });
@@ -143,4 +169,12 @@ test('pairing: nobody is in two pairs, and the longer waiter is listed first', (
 
 test('pairing: one player alone is never paired', () => {
   assert.deepStrictEqual(ranked.findPairs([p('a', 1000, 500)], NOW), []);
+});
+
+test('ratings: resetAll() puts everybody back at the start, the game log stays', () => {
+  ratings.record('resetMe', 'resetYou', 1);
+  const gamesBefore = ratings.snapshot().games.length;
+  ratings.resetAll();
+  assert.deepStrictEqual(ratings.get('resetMe'), { elo: 300, wins: 0, losses: 0, draws: 0, games: 0 });
+  assert.strictEqual(ratings.snapshot().games.length, gamesBefore);
 });

@@ -139,7 +139,7 @@ in your browser), and usernames in the friend list open a
 
 * **Quick match** - the server pairs you with the next free player.
 * **Room** - create a public or private room, share the code, or join a public lobby from the list.
-* **Ranked (Competitive)** - the matchmaker pairs players by Elo; the winner gains and the loser loses the same points (see below).
+* **Ranked (Competitive)** - the matchmaker pairs players by Elo. Everybody starts at 300; new players' ratings move fastest (see `server/ratings.js`).
 * **Tournament** - a knockout cup with 2, 4, 8, 16 or 32 players (see below).
 * **Local** - two players taking turns on one screen.
 
@@ -231,7 +231,7 @@ people, `server/anticheat.js` checks each player:
 | `steady-timing` | almost the same thinking time on every move (people are fast on easy moves and slow on hard ones) |
 | `no-fast-forced` | not faster when there was only one move (blocking a four) - people block at once |
 | `left-tab` | left the game tab/window in many of their own turns (the browser reports it) |
-| `elo-jump` | +150 Elo or more within 24 hours |
+| `elo-jump` | +200 Elo or more within 24 hours |
 | `upset-streak` | 3+ wins in a row against players rated 150+ higher |
 | reports | different opponents reported the player |
 
@@ -274,7 +274,7 @@ Most limits are constants at the top of the file that owns them. Restart after a
 |---|---|
 | Tournament sizes (2/4/8/16/32) | `SIZES` in `server/tournaments.js` **and** `TOURNAMENT_SIZES` in `public/tournament.js` (and the `<select>` in `matchmaking.html`) |
 | Max open tournaments / when one expires | `MAX_OPEN`, `TTL_MS` in `server/tournaments.js` |
-| Elo start, K-factor | `START_ELO`, `K_FACTOR` in `server/ratings.js` |
+| Elo start, floor, K per player, new season | `START_ELO`, `MIN_ELO`, `kFactor()`, `RATING_SEASON` in `server/ratings.js` (reset now: `npm run reset-elo -- yes`) |
 | Ranked pairing windows | `STAGES` in `server/ranked.js` |
 | Game clock (5 min) | `CLOCK_MS` in `server/matches.js` |
 | Ranked forfeit time / watchable ranked games | `RANKED_FORFEIT_MS`, `RANKED_WATCHABLE` in `server/matches.js` |

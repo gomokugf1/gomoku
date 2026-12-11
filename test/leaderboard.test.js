@@ -46,12 +46,12 @@ test('leaderboard: sorted by Elo, names keep their spelling, ties share a rank',
 
 test('leaderboard: equal players share a rank, the next rank is skipped (1, 2, 2, 4)', () => {
   ratings.record('T1', 'T2', 0.5);   // two draws between four fresh players:
-  ratings.record('T3', 'T4', 0.5);   // all four have 1000 Elo, 0 wins, 0 losses
+  ratings.record('T3', 'T4', 0.5);   // all four have the start Elo, 0 wins, 0 losses
   const lb = ratings.leaderboard(100);
   const tied = lb.top.filter((r) => /^T[1-4]$/.test(r.username));
   assert.strictEqual(tied.length, 4);
   assert.ok(tied.every((r) => r.rank === tied[0].rank));
-  const below = lb.top.filter((r) => r.elo < 1000);
+  const below = lb.top.filter((r) => r.elo < ratings.START_ELO);
   assert.ok(below.every((r) => r.rank >= tied[0].rank + 4));
 });
 

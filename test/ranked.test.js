@@ -83,7 +83,7 @@ test('ranked: two players with the same Elo are matched, both accept, the game s
   assert.strictEqual(m.settings.rounds, 1);
   assert.strictEqual(m.settings.starter, 'random');
   assert.strictEqual(m.visibility, 'private');
-  assert.deepStrictEqual(m.elo.ann, { before: 1000, after: null, delta: null });
+  assert.deepStrictEqual(m.elo.ann, { before: 300, after: null, delta: null });
 });
 
 test('ranked: a found match must be accepted by both, or it is canceled', opts, () => {
@@ -113,19 +113,22 @@ test('ranked: leaving a game is a loss, the winner gains Elo and the loser loses
   const m = matchOf(id, 'ben');
   assert.strictEqual(m.status, 'finished');
   assert.strictEqual(m.endReason, 'left');
-  assert.deepStrictEqual(m.elo.ben, { before: 1000, after: 1016, delta: 16 });
-  assert.deepStrictEqual(m.elo.ann, { before: 1000, after: 984, delta: -16 });
-  assert.strictEqual(ratings.get('ben').elo, 1016);
+  assert.deepStrictEqual(m.elo.ben, { before: 300, after: 324, delta: 24 });   // new players: K = 48
+  assert.deepStrictEqual(m.elo.ann, { before: 300, after: 276, delta: -24 });
+  assert.strictEqual(ratings.get('ben').elo, 324);
   assert.strictEqual(ratings.get('ann').wins, 0);
   assert.strictEqual(status('ann').status, 'idle');   // finished game: free to queue again
 
   call('POST', '/api/match/' + id + '/leave', 'ben'); // the winner leaving later must not pay out again
-  assert.strictEqual(ratings.get('ben').elo, 1016);
-  assert.strictEqual(ratings.get('ann').elo, 984);
+  assert.strictEqual(ratings.get('ben').elo, 324);
+  assert.strictEqual(ratings.get('ann').elo, 276);
 });
 
 test('ranked: players far apart wait, the window widens, then they are matched', opts, () => {
-  for (let i = 0; i < 60; i++) ratings.record('hi', 'lo', 1);   // push their ratings far apart
+  for (let i = 0; i < 40; i++) {                                // push their ratings far apart
+    ratings.record('hi', 'hiVictim' + i, 1);
+    ratings.record('loWinner' + i, 'lo', 1);
+  }
   const gap = ratings.get('hi').elo - ratings.get('lo').elo;
   assert.ok(gap > 350, 'test setup: gap is ' + gap);
 
@@ -182,5 +185,5 @@ test('ranked: a player who disappears forfeits after a minute', opts, () => {
   assert.strictEqual(m.status, 'finished');
   assert.strictEqual(m.endReason, 'left');
   assert.strictEqual(m.winner, m.myColor);
-  assert.strictEqual(m.elo.x2.delta, 16);
+  assert.strictEqual(m.elo.x2.delta, 24);
 });

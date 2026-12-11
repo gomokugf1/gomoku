@@ -11,6 +11,7 @@
     "unban": "node server/admin-cli.js unban",
     "bans": "node server/admin-cli.js bans",
     "suspects": "node server/admin-cli.js suspects",
+    "reset-elo": "node server/admin-cli.js reset-elo",
     "test": "node --test test/rules.test.js test/settings.test.js test/matches.test.js test/ratings.test.js test/ranked.test.js test/leaderboard.test.js test/tournaments.test.js test/bot.test.js test/changelog.test.js test/email-auth.test.js test/anticheat.test.js"
   },
   "engines": {

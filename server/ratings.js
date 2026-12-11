@@ -1,9 +1,22 @@
 // server/ratings.js
 // Elo ratings for competitive (ranked) matches, the ranked game log and the leaderboard.
 //
-// Everybody starts at 1000. After a ranked game the winner gains and the loser loses
-// the same number of points (K = 32): beating a stronger player is worth more than
-// beating a weaker one. A draw moves both players a little towards each other.
+// HOW ELO WORKS HERE
+//   * Everybody starts at 300 (START_ELO). Nobody drops below 100 (MIN_ELO).
+//   * After a ranked game each player's change is  K * (result - expected), where
+//     "expected" is the chance to win from the rating difference: beating a stronger
+//     player gives a lot, beating a much weaker one gives little.
+//   * K depends on the player, so a new player finds their level fast and an
+//     experienced player's rating is steady:
+//       first 10 games: 48   ·   games 11-30: 32   ·   after that: 24   ·   at 2000+: 16
+//     (each player uses their own K, so a newcomer's big swing does not drag an
+//     established player along).
+//   * A win always gives at least +1 and a loss always costs at least -1.
+//   * Farming protection: the same two players again and again within 24 hours
+//     count less: games 4-5 against the same person count half, from game 6 a quarter.
+//   * SEASON: when RATING_SEASON goes up, everybody's rating and record start over at
+//     START_ELO once (the next time the server starts). The game log is kept.
+//     An admin can also reset at any time:  npm run reset-elo
 //
 // STORAGE
 //   * Always: data/ratings.json (players + game log). Small, gitignored with the rest of data/.
@@ -23,9 +36,11 @@ const path = require('path');
 const crypto = require('crypto');
 const profiles = require('./profiles');
 
-const START_ELO = 1000;
-const K_FACTOR = 32;
-const MIN_ELO = 0;
+const START_ELO = 300;
+const K_FACTOR = 32;      // the K for eloChange() when none is given (the old fixed value)
+const MIN_ELO = 100;
+const RATING_SEASON = 2;  // season 1 started at 1000; season 2 starts everybody at 300
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'ratings.json');
@@ -37,13 +52,38 @@ function expectedScore(a, b) {
   return 1 / (1 + Math.pow(10, (b - a) / 400));
 }
 
-// New ratings after a game. scoreA: 1 = A won, 0 = A lost, 0.5 = draw.
+// How fast a player's rating moves: fast for new players, slower with experience.
+function kFactor(gamesPlayed, elo) {
+  if (gamesPlayed < 10) return 48;
+  if (gamesPlayed < 30) return 32;
+  if (elo >= 2000) return 16;
+  return 24;
+}
+
+// Repeated games against the same opponent within 24 hours count less (no farming).
+// `earlier` = ranked games these two already played in the last 24 hours.
+function repeatFactor(earlier) {
+  if (earlier < 3) return 1;
+  if (earlier < 5) return 0.5;
+  return 0.25;
+}
+
+// The change for ONE player. score: 1 win, 0 loss, 0.5 draw. k: that player's K.
+function eloDelta(rating, opponent, score, k, factor) {
+  const raw = k * (score - expectedScore(rating, opponent)) * (factor === undefined ? 1 : factor);
+  let delta = Math.round(raw);
+  if (score === 1 && delta < 1) delta = 1;       // a win is always worth something
+  if (score === 0 && delta > -1) delta = -1;     // a loss always costs something
+  return delta;
+}
+
+// New ratings after a game with the same K for both (kept for simple uses and tests).
+// scoreA: 1 = A won, 0 = A lost, 0.5 = draw.
 function eloChange(ratingA, ratingB, scoreA, k) {
   const factor = k === undefined ? K_FACTOR : k;
-  const deltaA = Math.round(factor * (scoreA - expectedScore(ratingA, ratingB)));
-  const newA = Math.max(MIN_ELO, ratingA + deltaA);
-  const newB = Math.max(MIN_ELO, ratingB - deltaA);
-  return { a: newA, b: newB };
+  const deltaA = eloDelta(ratingA, ratingB, scoreA, factor);
+  const deltaB = eloDelta(ratingB, ratingA, 1 - scoreA, factor);
+  return { a: Math.max(MIN_ELO, ratingA + deltaA), b: Math.max(MIN_ELO, ratingB + deltaB) };
 }
 
 // ---------- STATE (in memory, always up to date) ----------
@@ -52,7 +92,10 @@ const players = new Map(); // lowercase username -> { username, elo, wins, losse
 let games = [];            // finished ranked games, oldest first: { id, at, black, white, score, ... }
 let changed = false;       // something changed since the last backup (see backup.js)
 
+let season = RATING_SEASON;   // the season the stored ratings belong to
+
 function loadFromObject(data) {
+  season = Number(data && data.season) || 1;   // files from before seasons existed are season 1
   players.clear();
   for (const [key, p] of Object.entries((data && data.players) || {})) players.set(key, p);
   games = Array.isArray(data && data.games) ? data.games.slice() : [];
@@ -62,11 +105,13 @@ try {
   loadFromObject(JSON.parse(fs.readFileSync(FILE, 'utf8')));
 } catch (e) {
   if (e.code !== 'ENOENT') throw e; // a broken file must NOT silently become an empty one
+  season = RATING_SEASON;            // no file yet: a fresh start is already the new season
 }
 
 function snapshot() {
   return {
     version: 2,
+    season,
     createdAt: new Date().toISOString(),
     players: Object.fromEntries(players),
     games: games.slice(),
@@ -160,7 +205,7 @@ async function init() {
     CREATE TABLE IF NOT EXISTS ratings (
       username_key TEXT PRIMARY KEY,
       username     TEXT NOT NULL,
-      elo          INTEGER NOT NULL DEFAULT 1000,
+      elo          INTEGER NOT NULL DEFAULT 300,
       wins         INTEGER NOT NULL DEFAULT 0,
       losses       INTEGER NOT NULL DEFAULT 0,
       draws        INTEGER NOT NULL DEFAULT 0,
@@ -190,6 +235,8 @@ async function init() {
       WHERE (wins + losses + draws) > 0
       ORDER BY rank, username`);
 
+  await pool.query('CREATE TABLE IF NOT EXISTS ratings_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+
   const { rows: dbPlayers } = await pool.query('SELECT * FROM ratings');
   if (dbPlayers.length > 0) {
     // The database is the truth: load it (players and the games log).
@@ -215,6 +262,25 @@ async function init() {
     await syncAll();
     if (players.size) console.log('Copied ' + players.size + ' players and ' + games.length + ' games from data/ratings.json to PostgreSQL.');
   }
+
+  // A new season: everybody starts over once. The database remembers which season it is.
+  const { rows: meta } = await pool.query("SELECT value FROM ratings_meta WHERE key = 'season'");
+  const dbSeason = meta.length ? Number(meta[0].value) : (dbPlayers.length ? 1 : season);
+  if (dbSeason < RATING_SEASON) {
+    const n = resetAll(RATING_SEASON);
+    await flush();
+    console.log('New rating season ' + RATING_SEASON + ': ' + n + ' players reset to ' + START_ELO + ' Elo.');
+  }
+  await pool.query(
+    "INSERT INTO ratings_meta (key, value) VALUES ('season', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [String(Math.max(dbSeason, RATING_SEASON))]);
+}
+
+// Without a database: the season check for data/ratings.json (called at the end of this file).
+function checkFileSeason() {
+  if (process.env.DATABASE_URL || season >= RATING_SEASON) return;
+  const n = resetAll(RATING_SEASON);
+  console.log('New rating season ' + RATING_SEASON + ': ' + n + ' players reset to ' + START_ELO + ' Elo.');
 }
 
 // ---------- THE API THE GAME USES ----------
@@ -246,9 +312,11 @@ function record(usernameA, usernameB, scoreA) {
   const a = ensure(usernameA);
   const b = ensure(usernameB);
   const before = { a: a.elo, b: b.elo };
-  const next = eloChange(a.elo, b.elo, scoreA);
-  a.elo = next.a;
-  b.elo = next.b;
+  const factor = repeatFactor(gamesBetween(usernameA, usernameB, Date.now() - DAY_MS));
+  const kA = kFactor(a.wins + a.losses + a.draws, a.elo);
+  const kB = kFactor(b.wins + b.losses + b.draws, b.elo);
+  a.elo = Math.max(MIN_ELO, a.elo + eloDelta(before.a, before.b, scoreA, kA, factor));
+  b.elo = Math.max(MIN_ELO, b.elo + eloDelta(before.b, before.a, 1 - scoreA, kB, factor));
   if (scoreA === 1) { a.wins++; b.losses++; }
   else if (scoreA === 0) { b.wins++; a.losses++; }
   else { a.draws++; b.draws++; }
@@ -268,6 +336,39 @@ function record(usernameA, usernameB, scoreA) {
     [usernameA]: { before: before.a, after: a.elo },
     [usernameB]: { before: before.b, after: b.elo },
   };
+}
+
+// How many ranked games these two played against each other since `sinceMs`.
+function gamesBetween(nameA, nameB, sinceMs) {
+  const x = String(nameA).toLowerCase();
+  const y = String(nameB).toLowerCase();
+  let n = 0;
+  for (let i = games.length - 1; i >= 0; i--) {
+    const g = games[i];
+    if (Date.parse(g.at) < sinceMs) break;              // the log is oldest first
+    const b = String(g.black).toLowerCase();
+    const w = String(g.white).toLowerCase();
+    if ((b === x && w === y) || (b === y && w === x)) n++;
+  }
+  return n;
+}
+
+// Everybody starts over at START_ELO with an empty record (the game log stays).
+// Returns how many players were reset.
+function resetAll(newSeason) {
+  const now = new Date().toISOString();
+  for (const p of players.values()) {
+    p.elo = START_ELO;
+    p.wins = 0;
+    p.losses = 0;
+    p.draws = 0;
+    p.updated = now;
+  }
+  if (newSeason) season = newSeason;
+  changed = true;
+  save();
+  queueDbSync();
+  return players.size;
 }
 
 // ---------- LEADERBOARD ----------
@@ -438,8 +539,11 @@ function retryDatabase() {
   return flush();
 }
 
+checkFileSeason();
+
 module.exports = {
-  START_ELO, K_FACTOR, expectedScore, eloChange, get, record, profile, removePlayer, renamePlayer,
+  START_ELO, MIN_ELO, K_FACTOR, RATING_SEASON, kFactor, repeatFactor, eloDelta, resetAll, gamesBetween,
+  expectedScore, eloChange, get, record, profile, removePlayer, renamePlayer,
   gamesFor, setHiddenCheck,
   init, flush, leaderboard, snapshot, restore, retryDatabase, consumeChanged, markChanged, status,
   DATA_DIR,

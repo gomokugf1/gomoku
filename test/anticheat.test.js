@@ -86,12 +86,12 @@ test('Elo jumps and win streaks against much stronger players are flagged', () =
   for (let i = 0; i < 4; i++) {
     games.push({
       at: new Date(now - (4 - i) * hour).toISOString(), black: 'newbie', white: 'pro' + i, score: 1,
-      blackBefore: elo, blackAfter: elo + 40, whiteBefore: 1400, whiteAfter: 1360,
+      blackBefore: elo, blackAfter: elo + 55, whiteBefore: 1400, whiteAfter: 1345,
     });
-    elo += 40;
+    elo += 55;
   }
   const r = anticheat.analyzeResults('newbie', games, now);
-  assert.strictEqual(r.eloGain24h, 160);
+  assert.strictEqual(r.eloGain24h, 220);
   assert.ok(r.flags.includes('elo-jump'));
   assert.ok(r.flags.includes('upset-streak'));
 

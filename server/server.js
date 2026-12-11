@@ -155,6 +155,13 @@ app.use(changelogRouter.router);    // /api/changelog/... (the news list)
 app.use(maintenance.router);      // /api/site-status /api/site/... (announcement, restart)
 app.use(backup.router);          // /api/admin/... (backups, needs ADMIN_TOKEN)
 app.use(moderation.router);      // /api/moderation/... (bans: admins from ADMIN_USERS, or the terminal)
+
+// Admins: everybody's Elo back to the start rating (npm run reset-elo). The game log stays.
+app.post('/api/admin/ratings/reset', moderation.adminOnly, (req, res) => {
+  const players = ratings.resetAll();
+  console.log('[admin] Elo reset for ' + players + ' players' + (req.session && req.session.user ? ' by ' + req.session.user.username : ' from the terminal'));
+  res.json({ ok: true, players, elo: ratings.START_ELO });
+});
 app.use(anticheat.router);       // /api/match/:id/away|report + /api/anticheat/... (admins)
 
 // The leaderboard: top players by Elo, your own rank (even if you are not in the top) and the latest games.
