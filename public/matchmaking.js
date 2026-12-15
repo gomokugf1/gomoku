@@ -173,12 +173,30 @@ var acceptTick = null;
 
 var rankedSearching = false;   // is the "searching" panel showing?
 var rankedPollTimer = null;
+var rankedPollMs = 0;
 var rankedClockTimer = null;
 var rankedPolling = false;
 var rankedWaitedMs = 0;        // what the server said at the last answer...
 var rankedAnswerAt = 0;        // ...and when it said it, so the clock can run on its own in between
 var rankedLeaving = false;
 var shownElo = null;           // for the number-roll animation when a ranked result arrives
+
+// Ask the server for news on a timer for as long as we are searching OR a found match
+// is waiting for Accepts. (It used to start only on "searching": a player who was
+// paired the moment they joined the queue never asked again, and after pressing
+// Accept first their page waited forever until a refresh.)
+function startRankedPolling(ms) {
+  if (rankedPollTimer && rankedPollMs === ms) return;
+  clearInterval(rankedPollTimer);
+  rankedPollMs = ms;
+  rankedPollTimer = setInterval(pollRanked, ms);
+}
+
+function stopRankedPolling() {
+  clearInterval(rankedPollTimer);
+  rankedPollTimer = null;
+  rankedPollMs = 0;
+}
 
 function rankedNote(text, isError) {
   rankedNoteEl.textContent = text || '';
@@ -192,7 +210,7 @@ function rankedClock(ms) {
 
 function goToRankedGame(matchId) {
   rankedLeaving = true;
-  clearInterval(rankedPollTimer);
+  stopRankedPolling();
   clearInterval(rankedClockTimer);
   rankedNote(tr('invite.opponentFound', null, 'Opponent found! Starting\u2026'));
   window.location.href = 'game.html?match=' + encodeURIComponent(matchId);
@@ -287,6 +305,7 @@ function applyRanked(data) {
 
   // A match was found: both players must accept it within 10 seconds.
   if (data.status === 'found') {
+    startRankedPolling(500);                 // both must accept: check twice a second
     if (rankedFoundId !== data.proposalId) {
       showAccept(data);
       if (window.GomokuSounds) GomokuSounds.play('found');
@@ -309,9 +328,9 @@ function applyRanked(data) {
     rankedAnswerAt = performance.now();
     rankedTimerEl.textContent = rankedClock(data.waitedMs);
     rankedRangeEl.textContent = rangeText(data);
+    startRankedPolling(1000);
     if (!rankedSearching) {
       setRankedSearching(true);
-      rankedPollTimer = setInterval(pollRanked, 1000);
       if (window.GomokuSounds) GomokuSounds.play('searching');
     }
     rankedNote(wasFound ? tr('invite.otherDidNotAccept', null, 'The other player did not accept. Searching again\u2026') : '');
@@ -319,8 +338,8 @@ function applyRanked(data) {
   }
 
   // idle: either nothing started, or the server dropped us (we stopped answering for a while)
+  stopRankedPolling();
   if (rankedSearching) {
-    clearInterval(rankedPollTimer);
     setRankedSearching(false);
     rankedNote(wasFound
       ? tr('invite.matchCanceled', null, 'Match canceled.')
@@ -383,19 +402,30 @@ acceptDeclineBtn.onclick = function () {
   api('POST', '/api/ranked/decline').then(function (data) {
     if (data.status === 'matched') { hideAccept(); goToRankedGame(data.matchId); return; }
     hideAccept();
-    clearInterval(rankedPollTimer);
+    stopRankedPolling();
     setRankedSearching(false);
     rankedNote(tr('invite.declined', null, 'You declined the match.'));
   }).catch(function (e) { rankedNote(e.message, true); });
 };
 
+var rankedPollStarted = 0;
 function pollRanked() {
-  if (rankedPolling || rankedLeaving) return;
+  if (rankedLeaving) return;
+  // one question at a time, but a request that hangs (bad wifi) must not stop the asking for good
+  if (rankedPolling && performance.now() - rankedPollStarted < 8000) return;
   rankedPolling = true;
+  rankedPollStarted = performance.now();
   api('GET', '/api/ranked/status').then(applyRanked).catch(function (e) {
     if (rankedSearching && e.status === 0) rankedNote(e.message + ' ' + tr('game.errTryingAgain', null, 'Trying again\u2026'), true); // keep asking
   }).then(function () { rankedPolling = false; });
 }
+
+// Browsers slow down timers in a tab that is in the background: ask at once when
+// the player comes back, so a match that started meanwhile opens straight away.
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && rankedPollTimer) pollRanked();
+});
+window.addEventListener('focus', function () { if (rankedPollTimer) pollRanked(); });
 
 rankedStartBtn.onclick = function () {
   rankedNote('');
@@ -410,7 +440,7 @@ rankedCancelBtn.onclick = function () {
   rankedCancelBtn.disabled = true;
   api('POST', '/api/ranked/cancel').then(function (data) {
     if (data.status === 'matched') { goToRankedGame(data.matchId); return; }  // found one a moment before the click
-    clearInterval(rankedPollTimer);
+    stopRankedPolling();
     setRankedSearching(false);
     rankedNote(tr('invite.cancelled', null, 'Matchmaking cancelled.'));
   }).catch(function (e) {
